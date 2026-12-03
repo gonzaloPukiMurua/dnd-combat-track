@@ -2,6 +2,7 @@
 
 > **Estado al 2026-11-22: P0, P1 y P2 cerrados y fusionados en `main` (PR #1–#2), más los PR #3–#5. P3 en adelante sin empezar.**
 > **2026-11-23: P3–P5 se reemplazan por la versión 2 (fases A–D) en [`v2-historias.md`](./v2-historias.md).**
+> **2026-12-02: fase A (personaje v2) cerrada.** PR #9–#16 fusionados y desplegados; detalle por tramo en [`fase-a-plan.md`](./fase-a-plan.md). Siguiente: fase B, salvo que se acuerde adelantar la C.
 > Plan original: propuesta del 2026-09-27, aprobado por Gonzalo fase por fase.
 > Documentos hermanos: [`registro.md`](./registro.md) (qué hay que hacer y qué se encontró) · [`capas.md`](./capas.md) (dónde vive cada cosa y qué reglas sigue) · [`p2-reglas-personaje.md`](./p2-reglas-personaje.md) · [`catalogo-recursos-clase.md`](./catalogo-recursos-clase.md).
 > Etiquetas de evidencia: **[código]** leído en el repo · **[DB]** consulta de solo lectura · **[git]** mensaje de commit o PR · **[docs]** afirmado por documentos, no verificado · **[supuesto]**.
@@ -37,6 +38,17 @@ Tamaños (S/M/L) son estimaciones relativas **[supuesto]**, no horas.
 | **P4 — Catálogos y contenido** (L) | Patrón único global + contenido del DM (D-3): monstruos (explorar y clonar), hechizos, armas/acciones; lista de hechizos e inventario de armas del personaje | El DM crea contenido propio y clona desde el catálogo; el jugador ve hechizos y armas en su ficha | P2, decisión D-3 | Sin empezar |
 | **P5 — Progresión** (M) | Subida de nivel por el DM: puntos de característica y dotes/rasgos por nivel | Una subida de nivel actualiza la ficha derivada sin editar campos a mano | P2, P4 (los rasgos son contenido) | Sin empezar |
 
+### Fases de la versión 2
+
+| Fase | Contenido | Estado al 2026-12-02 |
+|---|---|---|
+| **A — Personaje v2** | Ficha completa (clase, subclase, datos físicos, historia, armadura, plata, rasgos), tope de nivel 7, competencia desde el nivel, descansos con dados de golpe, paneles "Juego en / Dirijo", alta de personaje para miembros, catálogo de recursos de clase, Artífice como clase 13 | **Cerrada.** PR #9 (A1), #10 (A2), #11 (A3), #12 (Artífice), #13 (A5), #14 (pruebas y textos), #15 (A4), #16 (cierre). 26 migraciones en desarrollo y producción |
+| **B — Aventuras** | Bloques de desafío y combate en secuencia, ramas, aventura pendiente y activa | Sin empezar |
+| **C — Catálogos de hechizos, armas y armaduras** | Tablas globales + de campaña, asignación al personaje, acción de tipo hechizo | Sin empezar. La planilla `prisma/seed-data/catalogos.xlsx` está avanzada: 72 hechizos, 38 armas y 12 armaduras |
+| **D — Progresión** | Subida de nivel con reparto de puntos e historial | Sin empezar |
+
+Pendientes que quedan de la fase A: verificar contra el libro las filas de hechizos marcadas "No", los espacios de conjuro de los niveles 1–5 y 7, y la migración de limpieza que borra las columnas sin uso `recharge` y `proficiencyBonus` (destructiva: con confirmación y backup).
+
 P3, P4 y P5 quedan como referencia histórica: su contenido pasa a las fases B (aventuras), C (catálogos de hechizos, armas y armaduras) y D (progresión) de [`v2-historias.md`](./v2-historias.md), con una fase A previa (personaje v2). Orden acordado: A → B → C → D.
 
 ### Trabajo en curso (fuera de las fases, 2026-11-22)
@@ -44,10 +56,10 @@ P3, P4 y P5 quedan como referencia histórica: su contenido pasa a las fases B (
 Antes de abrir P3 o P4, Gonzalo pidió una ronda de consolidación:
 
 1. Puesta al día: bases reactivadas tras la pausa por inactividad, docs de estado (este cambio), auditoría retrospectiva en PR #6.
-2. Historias de usuario de la versión 2: escritas en [`v2-historias.md`](./v2-historias.md) (2026-11-23). La fase A espera aprobación.
+2. Historias de usuario de la versión 2: escritas en [`v2-historias.md`](./v2-historias.md) (2026-11-23). **Fase A cerrada el 2026-12-02.**
 3. Rendimiento de la pantalla de combate (T12–T15).
 4. Bugs del tracking de combate (T6, T11, T15 y lo que salga de una partida de prueba).
-5. Catálogo de recursos de clase (`catalogo-recursos-clase.md`).
+5. Catálogo de recursos de clase (`catalogo-recursos-clase.md`): **construido en A4**, 16 filas verificadas por Gonzalo (2026-12-02); la carga en producción se hace con el cierre de la fase.
 
 ## Decisiones
 

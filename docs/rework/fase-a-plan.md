@@ -1,6 +1,6 @@
 # Fase A — Personaje v2: inventario y plan
 
-> **Estado: alcance y plan aprobados por Gonzalo (2026-11-23), con T16 dentro de A1. A1 terminado: migrado en desarrollo y producción y fusionado en el PR #9 (2026-11-23). A2 fusionado en el PR #10 (2026-11-24). A3 fusionado en el PR #11 (2026-11-24). A5 fusionado en el PR #13 (2026-11-25). A4 programado y probado en local contra desarrollo (2026-11-25), sin fusionar (§11): el código está listo; los datos del catálogo esperan la verificación de Gonzalo antes de cargarse en producción.**
+> **Estado: alcance y plan aprobados por Gonzalo (2026-11-23), con T16 dentro de A1. A1 terminado: migrado en desarrollo y producción y fusionado en el PR #9 (2026-11-23). A2 fusionado en el PR #10 (2026-11-24). A3 fusionado en el PR #11 (2026-11-24). A5 fusionado en el PR #13 (2026-11-25). A4 fusionado en el PR #15 (2026-11-25). **Fase A cerrada el 2026-12-02**: Gonzalo verificó las 16 filas del catálogo de recursos, que se cargan en producción con el PR de cierre.**
 > Alcance: historias H1, H3, H4, H6 y H16, U13, T11 y el tope de nivel 7 de [`v2-historias.md`](./v2-historias.md).
 > Etiquetas: **[código]** leído en `main` @ `7f7a79b` · **[DB]** consulta de solo lectura · **[regla]** · **[verificar]** contra el PHB 2024 · **[decidir]**.
 
@@ -162,7 +162,7 @@ En local contra la base de desarrollo, con los usuarios `[PRUEBA-A2]` (DM) y `[P
 | Selector "Elegir del catálogo" | En la sección de recursos de la edición del personaje, filtrado por su clase. Las filas de un nivel mayor aparecen deshabilitadas ("desde nivel N"). Elegir una precarga nombre, recarga y un máximo sugerido para el nivel actual; el DM lo revisa antes de agregar (D-15). Si el máximo depende de un modificador, queda vacío con un aviso. Si la fila no está verificada, lo dice |
 | Decisión: pools | Imposición de manos y los puntos (hechicería, concentración) son un recurso común cuyo contador cuenta puntos. El tope de un recurso sube de 20 a 100 (`MAX_RESOURCE`). Cierra la pregunta §8.2 de `catalogo-recursos-clase.md` |
 | Fuera de A4 | La tabla automática de espacios de conjuro (`catalogo-recursos-clase.md` §5) y los recursos de subclase |
-| Producción | Pendiente: aplicar la migración y cargar el catálogo **después** de que Gonzalo verifique la hoja |
+| Producción | Migración aplicada el 2026-11-25 (antes del deploy de #15). Catálogo: Gonzalo verificó las 16 filas el 2026-12-02 sin cambiar valores; `verified: true` en el JSON y carga en producción con su confirmación |
 
 ## 12. Lo que no entra en la fase A
 
