@@ -1,6 +1,6 @@
 # Registro de ítems
 
-> Estado actualizado al 2026-11-22 (versión original: propuesta del 2026-09-27).
+> Estado actualizado al 2026-11-22 (versión original: propuesta del 2026-09-27). Cierre de la fase A: 2026-12-02.
 > Evidencia: **[código]** leído en el repo · **[DB]** solo lectura, 2026-11-22 · **[git]** commit o PR · **[docs]** sin verificar · **[supuesto]**.
 > Tipos: feature · mejora · bug · deuda técnica · infraestructura · QA.
 
@@ -8,7 +8,7 @@
 
 | ID | Pedido | Tipo | Fase | Estado al 2026-11-22 |
 |---|---|---|---|---|
-| U1 | Ficha completa del PJ: características y modificadores, competencia, habilidades y salvaciones con competencia, ataques, hechizos, armas, fatiga, notas de clase | feature | P2 (hechizos y armas en P4) | **Hecho en P2**, salvo hechizos y armas (P4). La ficha calcula todo desde `domain/character/` **[código]** |
+| U1 | Ficha completa del PJ: características y modificadores, competencia, habilidades y salvaciones con competencia, ataques, hechizos, armas, fatiga, notas de clase | feature | P2 (hechizos y armas en P4) | **Hecho en P2 y ampliado en la fase A** (clase, datos físicos, rasgos, dados de golpe, acciones guardadas). Hechizos y armas del catálogo: fase C |
 | U2 | Subida de nivel por el DM (puntos de característica, dotes y rasgos) | feature | P5 | Sin empezar. El DM edita `level` a mano **[código]** |
 | U3 | Catálogo global de hechizos | feature | P4 | Sin empezar |
 | U4 | Catálogo global de monstruos accesible al DM | mejora | P4 | Sin cambios: hay selector en el setup de combate, pero no pantalla de exploración **[código]** |
@@ -20,8 +20,8 @@
 | U10 | Probar usabilidad e intuitividad | QA | P1 y P2 | Sin registro escrito de los playtests 1 y 2 |
 | U11 | Persistencia entre combates de condiciones, fatiga, ranuras y recursos | feature | P2 | **Hecho en P2** para HP, condiciones y agotamiento: se escriben en la plantilla en la misma transacción que `endCombat` **[código]**. Ranuras y recursos viven en la plantilla y no se tocan durante el combate |
 | U12 | Cadena de desafíos/combates para planificar la aventura | feature | P3 | Sin empezar |
-| U13 | Catálogo de recursos de clase y tabla de espacios de conjuro | feature | ronda actual | Diseñado (PR #4), sin construir. Requiere confirmar filas contra el PHB 2024 y el cambio de esquema de recarga |
-| U14 | Historias de usuario de la versión 2 (ficha completa, aventuras, catálogos de hechizos y armas, progresión hasta nivel 7) | feature | fases A–D | **Escritas** en [`v2-historias.md`](./v2-historias.md) (2026-11-23). Absorbe U2, U3, U5, U6, U12 y U13. La fase A espera aprobación |
+| U13 | Catálogo de recursos de clase y tabla de espacios de conjuro | feature | ronda actual | **Hecho en A4** (PR #15): tabla global, 16 filas verificadas por Gonzalo (2026-12-02), selector "Elegir del catálogo". La tabla automática de espacios de conjuro sigue sin construir |
+| U14 | Historias de usuario de la versión 2 (ficha completa, aventuras, catálogos de hechizos y armas, progresión hasta nivel 7) | feature | fases A–D | **Escritas** en [`v2-historias.md`](./v2-historias.md) (2026-11-23). Absorbe U2, U3, U5, U6, U12 y U13. **Fase A cerrada** (2026-12-02, PR #9–#16); siguen B, C y D |
 
 ## B. Hallazgos técnicos
 
@@ -32,7 +32,7 @@
 | T3 | `saveHpToTemplates` y `endCombat` separados: el HP se podía perder sin aviso | **[código]** | Media-alta | **Resuelto en P2**: una sola transacción en `endCombat` (`lib/actions/combat.ts`) |
 | T4 | Un solo test unitario; sin tests de reglas de combate ni guards | **[código]** | Media | **Resuelto en parte**: 70 tests de dominio verdes (`npm test`). E2E: solo campañas (`edit-campaign`, `header`, `invite-code`); nada de combate ni de guards |
 | T5 | Consultas en serie antes de cada acción de combate | **[código]** | Media | **Resuelto en P1**: `loadParticipantAccess` trae todo en una consulta (`action-guards.ts`) |
-| T6 | Mensajes de error en inglés en las acciones (`"Amount must be at least 1"`, `"Failed to apply damage…"`) | **[código]** `lib/actions/*` | Baja | **Abierto.** Siguen siendo decenas en `lib/actions/` |
+| T6 | Mensajes de error en inglés en las acciones (`"Amount must be at least 1"`, `"Failed to apply damage…"`) | **[código]** `lib/actions/*` | Baja | **Abierto en parte.** Traducidos los de `templates.ts` (fase A); siguen los de combate y otros archivos de `lib/actions/` |
 | T7 | Residuos: `joinCode` con comentario `← add this`, `cookies-next`, `HelloWorld.tsx`, archivo `prismaschema.prisma:107` | **[código]** | Baja | **Abierto**, los cuatro siguen |
 | T8 | Bloqueo global de mutaciones (`isMutating`) deshabilitaba los controles | **[código]** | Media | **Resuelto en P1**: la cola ya no bloquea los controles (`useCombatMutation.ts`). Queda el costo de render de T13 |
 | T9 | No había `.env.example` | **[código]** | Baja | **Resuelto en P0** |
