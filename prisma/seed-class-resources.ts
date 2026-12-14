@@ -1,22 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PrismaClient, Prisma, type CharacterClass } from "@prisma/client";
+import { databaseUrlFor, targetFromArgs } from "./seed-target";
 
 // A4 — carga el catálogo global de recursos de clase desde
 // prisma/seed-data/class-resources.json. Idempotente: upsert por
 // (characterClass, name). No borra filas que ya no estén en el JSON.
 //
-// Regla del repo (CLAUDE.md): antes de escribir, el script imprime contra qué
-// base apunta. Por eso no usa DATABASE_URL del entorno a ciegas: hay que pasar
-// --target=dev o --target=prod, y el script lee el archivo de entorno de ese
-// destino y verifica el proyecto de Supabase.
+// Destino explícito (--target=dev|prod) con host impreso: ver prisma/seed-target.ts.
 //
 //   npm run seed:class-resources -- --target=dev
-
-const TARGETS = {
-  dev:  { file: ".env.development.local", ref: "ukkrlecodekrjedhiooz" },
-  prod: { file: ".env",                   ref: "ngintmouqpbenzhxyxjx" },
-} as const;
 
 const CLASSES: CharacterClass[] = [
   "ARTIFICER", "BARBARIAN", "BARD", "CLERIC", "DRUID", "FIGHTER", "MONK",
@@ -51,28 +44,13 @@ function validate(rows: SeedResource[]) {
   }
 }
 
-function databaseUrlFor(target: keyof typeof TARGETS): string {
-  const line = readFileSync(join(__dirname, "..", TARGETS[target].file), "utf8")
-    .split(/\r?\n/)
-    .find((l) => l.startsWith("DATABASE_URL="));
-  if (!line) throw new Error(`Falta DATABASE_URL en ${TARGETS[target].file}`);
-  const url = line.slice("DATABASE_URL=".length).trim().replace(/^"|"$/g, "");
-  const user = url.slice(url.indexOf("//") + 2).split(":")[0];
-  const ref = user.split(".")[1];
-  const host = url.slice(url.lastIndexOf("@") + 1).split("?")[0];
-  console.log(`[seed:class-resources] destino=${target} host=${host} proyecto=${ref}`);
-  if (ref !== TARGETS[target].ref) throw new Error(`ABORTO: ${TARGETS[target].file} no apunta al proyecto esperado (${TARGETS[target].ref})`);
-  return url;
-}
-
 async function main() {
-  const arg = process.argv.find((a) => a.startsWith("--target="))?.split("=")[1];
-  if (arg !== "dev" && arg !== "prod") throw new Error("Indicá el destino: --target=dev o --target=prod");
+  const target = targetFromArgs(process.argv);
 
   const rows: SeedResource[] = JSON.parse(readFileSync(join(__dirname, "seed-data", "class-resources.json"), "utf8"));
   validate(rows);
 
-  const prisma = new PrismaClient({ datasourceUrl: databaseUrlFor(arg) });
+  const prisma = new PrismaClient({ datasourceUrl: databaseUrlFor(target, "seed:class-resources") });
   try {
     for (const r of rows) {
       const data = {

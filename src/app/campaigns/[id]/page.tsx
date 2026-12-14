@@ -203,6 +203,15 @@ function DmQuickAccess({ campaignId, hasActiveCombat }: { campaignId: string; ha
             Grupos
           </span>
         </Link>
+        {/* Fase C — catálogo de hechizos, armas y armaduras. */}
+        <Link
+          href={`/campaigns/${campaignId}/catalogo`}
+          className="col-span-2 flex flex-col items-center justify-center gap-2 rounded-gothic-sm bg-gothic-surface-low p-4 text-center ring-1 ring-gothic-outline-variant transition-colors hover:bg-gothic-surface-high"
+        >
+          <span className="font-gothic-body text-sm font-semibold uppercase tracking-widest text-gothic-on-surface">
+            Catálogo
+          </span>
+        </Link>
       </div>
 
       {/* D14 — solo se ofrece si no hay ya un combate SETUP/ACTIVE en esta
