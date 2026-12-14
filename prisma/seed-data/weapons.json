@@ -1,0 +1,641 @@
+[
+  {
+    "name": "Daga",
+    "category": "Sencilla",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d4",
+    "damageType": "Perforante",
+    "properties": [
+      "Sutil",
+      "Ligera",
+      "Arrojadiza (20/60)"
+    ],
+    "mastery": "Tajear",
+    "range": "20/60",
+    "weight": 1,
+    "priceSilver": 20,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Porra",
+    "category": "Sencilla",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d4",
+    "damageType": "Contundente",
+    "properties": [
+      "Sutil",
+      "Ligera",
+      "Arrojadiza (20/60)"
+    ],
+    "mastery": "Ralentizar",
+    "range": "20/60",
+    "weight": 2,
+    "priceSilver": 1,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Gran garrote",
+    "category": "Sencilla",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d8",
+    "damageType": "Contundente",
+    "properties": [
+      "A dos manos"
+    ],
+    "mastery": "Empujar",
+    "range": null,
+    "weight": 10,
+    "priceSilver": 2,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Hacha de mano",
+    "category": "Sencilla",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d6",
+    "damageType": "Cortante",
+    "properties": [
+      "Ligera",
+      "Arrojadiza (20/60)"
+    ],
+    "mastery": "Vejar",
+    "range": "20/60",
+    "weight": 2,
+    "priceSilver": 50,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Jabalina",
+    "category": "Sencilla",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d6",
+    "damageType": "Perforante",
+    "properties": [
+      "Arrojadiza (30/120)"
+    ],
+    "mastery": "Ralentizar",
+    "range": "30/120",
+    "weight": 2,
+    "priceSilver": 5,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Martillo ligero",
+    "category": "Sencilla",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d4",
+    "damageType": "Contundente",
+    "properties": [
+      "Ligera",
+      "Arrojadiza (20/60)"
+    ],
+    "mastery": "Tajear",
+    "range": "20/60",
+    "weight": 2,
+    "priceSilver": 20,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Mazo",
+    "category": "Sencilla",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d6",
+    "damageType": "Contundente",
+    "properties": [],
+    "mastery": "Drenar",
+    "range": null,
+    "weight": 4,
+    "priceSilver": 50,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Bastón",
+    "category": "Sencilla",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d6",
+    "damageType": "Contundente",
+    "properties": [
+      "Versatil (1d8)"
+    ],
+    "mastery": "Derribar",
+    "range": null,
+    "weight": 4,
+    "priceSilver": 2,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Hoz",
+    "category": "Sencilla",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d4",
+    "damageType": "Cortante",
+    "properties": [
+      "Ligera"
+    ],
+    "mastery": "Tajear",
+    "range": null,
+    "weight": 2,
+    "priceSilver": 10,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Lanza corta",
+    "category": "Sencilla",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d6",
+    "damageType": "Perforante",
+    "properties": [
+      "Arrojadiza (20/60)",
+      "Versatil (1d8)"
+    ],
+    "mastery": "Drenar",
+    "range": "20/60",
+    "weight": 3,
+    "priceSilver": 10,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Dardo",
+    "category": "Sencilla",
+    "weaponType": "A distancia",
+    "damage": "1d4",
+    "damageType": "Perforante",
+    "properties": [
+      "Sutil",
+      "Arrojadiza (20/60)"
+    ],
+    "mastery": "Vejar",
+    "range": "20/60",
+    "weight": 0.25,
+    "priceSilver": 1,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Ballesta ligera",
+    "category": "Sencilla",
+    "weaponType": "A distancia",
+    "damage": "1d8",
+    "damageType": "Perforante",
+    "properties": [
+      "Municion (Saeta)",
+      "Recarga",
+      "A dos manos"
+    ],
+    "mastery": "Ralentizar",
+    "range": "80/320",
+    "weight": 5,
+    "priceSilver": 250,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Arco corto",
+    "category": "Sencilla",
+    "weaponType": "A distancia",
+    "damage": "1d6",
+    "damageType": "Perforante",
+    "properties": [
+      "Municion (Flecha)",
+      "A dos manos"
+    ],
+    "mastery": "Vejar",
+    "range": "80/320",
+    "weight": 2,
+    "priceSilver": 250,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Hondera",
+    "category": "Sencilla",
+    "weaponType": "A distancia",
+    "damage": "1d4",
+    "damageType": "Contundente",
+    "properties": [
+      "Municion (bala)"
+    ],
+    "mastery": "Ralentizar",
+    "range": "30/120",
+    "weight": null,
+    "priceSilver": 1,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Hacha de batalla",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d8",
+    "damageType": "Cortante",
+    "properties": [
+      "Versatil (1d10)"
+    ],
+    "mastery": "Derribar",
+    "range": null,
+    "weight": 4,
+    "priceSilver": 100,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Mallal",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d8",
+    "damageType": "Contundente",
+    "properties": [],
+    "mastery": "Drenar",
+    "range": null,
+    "weight": 2,
+    "priceSilver": 100,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Guja",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d10",
+    "damageType": "Cortante",
+    "properties": [
+      "Pesada",
+      "Alcance",
+      "A dos manos"
+    ],
+    "mastery": "Rozar",
+    "range": null,
+    "weight": 6,
+    "priceSilver": 200,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Gran hacha",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d12",
+    "damageType": "Cortante",
+    "properties": [
+      "Pesada",
+      "A dos manos"
+    ],
+    "mastery": "Hendir",
+    "range": null,
+    "weight": 7,
+    "priceSilver": 300,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Espadón",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "2d6",
+    "damageType": "Cortante",
+    "properties": [
+      "Pesada",
+      "A dos manos"
+    ],
+    "mastery": "Rozar",
+    "range": null,
+    "weight": 6,
+    "priceSilver": 500,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Alabarda",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d10",
+    "damageType": "Cortante",
+    "properties": [
+      "Pesada",
+      "Alcance",
+      "A dos manos"
+    ],
+    "mastery": "Hendir",
+    "range": null,
+    "weight": 6,
+    "priceSilver": 200,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Lanza de caballería",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d10",
+    "damageType": "Perforante",
+    "properties": [
+      "Pesada",
+      "Alcance",
+      "A dos manos (salvo montado)"
+    ],
+    "mastery": "Derribar",
+    "range": null,
+    "weight": 6,
+    "priceSilver": 100,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Espada larga",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d8",
+    "damageType": "Cortante",
+    "properties": [
+      "Versatil (1d8)"
+    ],
+    "mastery": "Drenar",
+    "range": null,
+    "weight": 3,
+    "priceSilver": 150,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Mazo de guerra",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "2d6",
+    "damageType": "Contundente",
+    "properties": [
+      "Pesada",
+      "A dos manos"
+    ],
+    "mastery": "Derribar",
+    "range": null,
+    "weight": 10,
+    "priceSilver": 100,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Lucero del alba",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d8",
+    "damageType": "Perforante",
+    "properties": [],
+    "mastery": "Drenar",
+    "range": null,
+    "weight": 4,
+    "priceSilver": 150,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Pica",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d10",
+    "damageType": "Perforante",
+    "properties": [
+      "Pesada",
+      "Alcance",
+      "A dos manos"
+    ],
+    "mastery": "Empujar",
+    "range": null,
+    "weight": 18,
+    "priceSilver": 50,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Estoque",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d8",
+    "damageType": "Perforante",
+    "properties": [
+      "Sutil"
+    ],
+    "mastery": "Vejar",
+    "range": null,
+    "weight": 2,
+    "priceSilver": 250,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Cimitarra",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d6",
+    "damageType": "Cortante",
+    "properties": [
+      "Sutil",
+      "Ligera"
+    ],
+    "mastery": "Tajear",
+    "range": null,
+    "weight": 3,
+    "priceSilver": 250,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Espada corta",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d6",
+    "damageType": "Perforante",
+    "properties": [
+      "Sutil",
+      "Ligera"
+    ],
+    "mastery": "Vejar",
+    "range": null,
+    "weight": 2,
+    "priceSilver": 100,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Tridente",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d8",
+    "damageType": "Perforante",
+    "properties": [
+      "Arrojadiza (20/60)",
+      "Versatil (1d10)"
+    ],
+    "mastery": "Derribar",
+    "range": "20/60",
+    "weight": 4,
+    "priceSilver": 50,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Martillo de guerra",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d8",
+    "damageType": "Contundente",
+    "properties": [
+      "Versatil (1d10)"
+    ],
+    "mastery": "Empujar",
+    "range": null,
+    "weight": 5,
+    "priceSilver": 150,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Pico de guerra",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d8",
+    "damageType": "Perforante",
+    "properties": [
+      "Versatil (1d10)"
+    ],
+    "mastery": "Drenar",
+    "range": null,
+    "weight": 2,
+    "priceSilver": 50,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Latigo",
+    "category": "Marcial",
+    "weaponType": "Cuerpo a cuerpo",
+    "damage": "1d4",
+    "damageType": "Cortante",
+    "properties": [
+      "Sutil",
+      "Alcance"
+    ],
+    "mastery": "Ralentizar",
+    "range": null,
+    "weight": 3,
+    "priceSilver": 20,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Cerbatana",
+    "category": "Marcial",
+    "weaponType": "A distancia",
+    "damage": "1",
+    "damageType": "Perforante",
+    "properties": [
+      "Municion (Aguja)",
+      "Recarga"
+    ],
+    "mastery": "Vejar",
+    "range": "25/100",
+    "weight": 1,
+    "priceSilver": 100,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Ballesta de mano",
+    "category": "Marcial",
+    "weaponType": "A distancia",
+    "damage": "1d6",
+    "damageType": "Perforante",
+    "properties": [
+      "Municion (Saeta)",
+      "Ligera",
+      "Recarga"
+    ],
+    "mastery": "Vejar",
+    "range": "30/120",
+    "weight": 3,
+    "priceSilver": 750,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Ballesta pesada",
+    "category": "Marcial",
+    "weaponType": "A distancia",
+    "damage": "1d10",
+    "damageType": "Perforante",
+    "properties": [
+      "Municion (Saeta)",
+      "Pesada",
+      "Recarga",
+      "A dos manos"
+    ],
+    "mastery": "Empujar",
+    "range": "100/400",
+    "weight": 18,
+    "priceSilver": 500,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Arco largo",
+    "category": "Marcial",
+    "weaponType": "A distancia",
+    "damage": "1d8",
+    "damageType": "Perforante",
+    "properties": [
+      "Municion (Flecha)",
+      "Pesada",
+      "A dos manos"
+    ],
+    "mastery": "Ralentizar",
+    "range": "150/600",
+    "weight": 2,
+    "priceSilver": 500,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Mosquete",
+    "category": "Marcial",
+    "weaponType": "A distancia",
+    "damage": "1d12",
+    "damageType": "Perforante",
+    "properties": [
+      "Municion (Bala)",
+      "Recarga",
+      "A dos manos"
+    ],
+    "mastery": "Ralentizar",
+    "range": "40/120",
+    "weight": 10,
+    "priceSilver": 5000,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  },
+  {
+    "name": "Pistola",
+    "category": "Marcial",
+    "weaponType": "A distancia",
+    "damage": "1d10",
+    "damageType": "Perforante",
+    "properties": [
+      "Municion (Bala)",
+      "Recarga"
+    ],
+    "mastery": "Vejar",
+    "range": "30/90",
+    "weight": 3,
+    "priceSilver": 2500,
+    "source": "PHB 2024 p. ___",
+    "verified": true
+  }
+]

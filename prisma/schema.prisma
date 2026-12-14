@@ -104,8 +104,93 @@ model Campaign {
   characterTemplates CharacterTemplate[]
   groups             Group[]
   groupMembers       GroupMember[]
+  // Fase C — contenido propio del DM en los catálogos (campaignId != null).
+  spells             Spell[]
+  weapons            Weapon[]
+  armors             Armor[]
 
   @@index([ownerId])
+}
+
+// ─── Fase C — catálogos (fase-c-plan.md) ──────────────────────────────────────
+// Una tabla por catálogo: campaignId vacío = global (cargado desde la planilla con
+// npm run seed:catalogs), con valor = contenido propio del DM de esa campaña (§4.1,
+// cambia D-3). Toda lectura pasa por lib/actions/queries/catalogs.ts, que siempre
+// filtra "global o de esta campaña" (catalogScope). El nombre es único por campaña;
+// para los globales (campaignId vacío, que Postgres no compara) lo garantiza la semilla.
+
+model Spell {
+  id             String           @id @default(uuid())
+  campaignId     String?
+  name           String
+  level          Int // 0 = truco; hasta 4 (D-12)
+  school         String
+  castingTime    String
+  range          String
+  components     String
+  duration       String
+  concentration  Boolean          @default(false)
+  ritual         Boolean          @default(false)
+  classes        CharacterClass[]
+  damage         String? // notación de dados, o un número
+  damageType     String?
+  save           String? // característica de la salvación
+  description    String
+  cantripUpgrade String?
+  higherLevels   String?
+  source         String?
+  verified       Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, name])
+  @@index([campaignId])
+}
+
+model Weapon {
+  id          String   @id @default(uuid())
+  campaignId  String?
+  name        String
+  category    String // Sencilla | Marcial
+  weaponType  String // Cuerpo a cuerpo | A distancia
+  damage      String
+  damageType  String
+  properties  String[]
+  mastery     String?
+  range       String? // normal/largo en pies, ej. 20/60
+  weight      Float?
+  priceSilver Int?
+  source      String?
+  verified    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, name])
+  @@index([campaignId])
+}
+
+model Armor {
+  id                  String   @id @default(uuid())
+  campaignId          String?
+  name                String
+  armorType           String // Ligera | Media | Pesada | Escudo
+  baseAc              Int // para escudo: el bonificador
+  dexCap              Int? // vacío = suma toda la DES; se ignora si dexApplies es false
+  dexApplies          Boolean  @default(true)
+  strengthMin         Int?
+  stealthDisadvantage Boolean  @default(false)
+  weight              Float?
+  priceSilver         Int?
+  source              String?
+  verified            Boolean  @default(false)
+  createdAt           DateTime @default(now())
+
+  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, name])
+  @@index([campaignId])
 }
 
 // A user's membership + role within a specific campaign.
