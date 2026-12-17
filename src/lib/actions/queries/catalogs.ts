@@ -15,3 +15,23 @@ export async function getCatalogs(campaignId: string) {
   ]);
   return { spells, weapons, armors };
 }
+
+// ─── C2 — hechizos del personaje ─────────────────────────────────────────────
+
+/** Hechizos que el DM puede asignar en esta campaña (globales y propios). */
+export async function getSpellOptions(campaignId: string) {
+  return prisma.spell.findMany({
+    where:   catalogScope(campaignId),
+    orderBy: [{ level: "asc" }, { name: "asc" }],
+    select:  { id: true, name: true, level: true, school: true, classes: true, verified: true },
+  });
+}
+
+/** Hechizos asignados a un personaje, con todos sus datos para la ficha. */
+export async function getCharacterSpells(templateId: string) {
+  const rows = await prisma.characterSpell.findMany({
+    where:   { templateId },
+    include: { spell: true },
+  });
+  return rows.map((r) => r.spell);
+}
