@@ -76,3 +76,9 @@ test("convertAll: junta errores y rechaza nombres repetidos (sin importar acento
 test("catalogScope: global o de esta campaña", () => {
   assert.deepEqual(c.catalogScope("abc"), { OR: [{ campaignId: null }, { campaignId: "abc" }] });
 });
+
+test("nameKey: ignora acentos, mayúsculas y espacios repetidos", () => {
+  assert.equal(c.nameKey("Látigo"), c.nameKey("latigo"));
+  assert.equal(c.nameKey("Bola  de Fuego"), c.nameKey("bola de fuego"));
+  assert.notEqual(c.nameKey("Daga"), c.nameKey("Dardo"));
+});

@@ -24,12 +24,10 @@
     "damage": "1d4",
     "damageType": "Contundente",
     "properties": [
-      "Sutil",
-      "Ligera",
-      "Arrojadiza (20/60)"
+      "Ligera"
     ],
     "mastery": "Ralentizar",
-    "range": "20/60",
+    "range": null,
     "weight": 2,
     "priceSilver": 1,
     "source": "PHB 2024 p. ___",
@@ -122,7 +120,7 @@
     "damage": "1d6",
     "damageType": "Contundente",
     "properties": [
-      "Versatil (1d8)"
+      "Versátil (1d8)"
     ],
     "mastery": "Derribar",
     "range": null,
@@ -155,7 +153,7 @@
     "damageType": "Perforante",
     "properties": [
       "Arrojadiza (20/60)",
-      "Versatil (1d8)"
+      "Versátil (1d8)"
     ],
     "mastery": "Drenar",
     "range": "20/60",
@@ -188,7 +186,7 @@
     "damage": "1d8",
     "damageType": "Perforante",
     "properties": [
-      "Municion (Saeta)",
+      "Munición (Saeta)",
       "Recarga",
       "A dos manos"
     ],
@@ -206,7 +204,7 @@
     "damage": "1d6",
     "damageType": "Perforante",
     "properties": [
-      "Municion (Flecha)",
+      "Munición (Flecha)",
       "A dos manos"
     ],
     "mastery": "Vejar",
@@ -223,7 +221,7 @@
     "damage": "1d4",
     "damageType": "Contundente",
     "properties": [
-      "Municion (bala)"
+      "Munición (bala)"
     ],
     "mastery": "Ralentizar",
     "range": "30/120",
@@ -239,7 +237,7 @@
     "damage": "1d8",
     "damageType": "Cortante",
     "properties": [
-      "Versatil (1d10)"
+      "Versátil (1d10)"
     ],
     "mastery": "Derribar",
     "range": null,
@@ -357,7 +355,7 @@
     "damage": "1d8",
     "damageType": "Cortante",
     "properties": [
-      "Versatil (1d8)"
+      "Versátil (1d10)"
     ],
     "mastery": "Drenar",
     "range": null,
@@ -473,7 +471,7 @@
     "damageType": "Perforante",
     "properties": [
       "Arrojadiza (20/60)",
-      "Versatil (1d10)"
+      "Versátil (1d10)"
     ],
     "mastery": "Derribar",
     "range": "20/60",
@@ -489,7 +487,7 @@
     "damage": "1d8",
     "damageType": "Contundente",
     "properties": [
-      "Versatil (1d10)"
+      "Versátil (1d10)"
     ],
     "mastery": "Empujar",
     "range": null,
@@ -505,7 +503,7 @@
     "damage": "1d8",
     "damageType": "Perforante",
     "properties": [
-      "Versatil (1d10)"
+      "Versátil (1d10)"
     ],
     "mastery": "Drenar",
     "range": null,
@@ -515,7 +513,7 @@
     "verified": true
   },
   {
-    "name": "Latigo",
+    "name": "Látigo",
     "category": "Marcial",
     "weaponType": "Cuerpo a cuerpo",
     "damage": "1d4",
@@ -538,7 +536,7 @@
     "damage": "1",
     "damageType": "Perforante",
     "properties": [
-      "Municion (Aguja)",
+      "Munición (Aguja)",
       "Recarga"
     ],
     "mastery": "Vejar",
@@ -555,7 +553,7 @@
     "damage": "1d6",
     "damageType": "Perforante",
     "properties": [
-      "Municion (Saeta)",
+      "Munición (Saeta)",
       "Ligera",
       "Recarga"
     ],
@@ -573,7 +571,7 @@
     "damage": "1d10",
     "damageType": "Perforante",
     "properties": [
-      "Municion (Saeta)",
+      "Munición (Saeta)",
       "Pesada",
       "Recarga",
       "A dos manos"
@@ -592,7 +590,7 @@
     "damage": "1d8",
     "damageType": "Perforante",
     "properties": [
-      "Municion (Flecha)",
+      "Munición (Flecha)",
       "Pesada",
       "A dos manos"
     ],
@@ -610,7 +608,7 @@
     "damage": "1d12",
     "damageType": "Perforante",
     "properties": [
-      "Municion (Bala)",
+      "Munición (Bala)",
       "Recarga",
       "A dos manos"
     ],
@@ -628,7 +626,7 @@
     "damage": "1d10",
     "damageType": "Perforante",
     "properties": [
-      "Municion (Bala)",
+      "Munición (Bala)",
       "Recarga"
     ],
     "mastery": "Vejar",

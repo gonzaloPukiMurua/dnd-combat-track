@@ -2,11 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PrismaClient, type CharacterClass } from "@prisma/client";
 import { databaseUrlFor, targetFromArgs } from "./seed-target";
-import type { ArmorData, SpellData, WeaponData } from "../src/domain/catalog/convert";
+import { nameKey, type ArmorData, type SpellData, type WeaponData } from "../src/domain/catalog/convert";
 
 // Fase C, tramo C1 — carga los catálogos globales (campaignId vacío) desde
 // prisma/seed-data/{spells,weapons,armors}.json, que genera npm run catalogs:convert.
-// Idempotente: actualiza por nombre o crea. No borra filas que ya no estén en el JSON
+// Idempotente: actualiza por nombre (sin acentos ni mayúsculas, así corregir
+// "Latigo" → "Látigo" renombra en vez de duplicar) o crea. No borra filas que ya no estén en el JSON
 // ni toca el contenido propio de las campañas.
 //
 //   npm run seed:catalogs -- --target=dev
@@ -21,21 +22,29 @@ async function main() {
 
   const prisma = new PrismaClient({ datasourceUrl: databaseUrlFor(target, "seed:catalogs") });
   try {
-    // Los globales tienen campaignId vacío, que el índice único no compara: se busca por nombre.
+    // Los globales tienen campaignId vacío, que el índice único no compara: se
+    // buscan todos una vez y se emparejan por nameKey.
+    const index = (rows: { id: string; name: string }[]) => new Map(rows.map((r) => [nameKey(r.name), r.id]));
+    const globalOnly = { where: { campaignId: null }, select: { id: true, name: true } };
+    const [spellIds, weaponIds, armorIds] = await Promise.all([
+      prisma.spell.findMany(globalOnly).then(index),
+      prisma.weapon.findMany(globalOnly).then(index),
+      prisma.armor.findMany(globalOnly).then(index),
+    ]);
     for (const s of spells) {
       const data = { ...s, classes: s.classes as CharacterClass[] };
-      const existing = await prisma.spell.findFirst({ where: { campaignId: null, name: s.name }, select: { id: true } });
-      if (existing) await prisma.spell.update({ where: { id: existing.id }, data });
+      const id = spellIds.get(nameKey(s.name));
+      if (id) await prisma.spell.update({ where: { id }, data });
       else await prisma.spell.create({ data });
     }
     for (const w of weapons) {
-      const existing = await prisma.weapon.findFirst({ where: { campaignId: null, name: w.name }, select: { id: true } });
-      if (existing) await prisma.weapon.update({ where: { id: existing.id }, data: w });
+      const id = weaponIds.get(nameKey(w.name));
+      if (id) await prisma.weapon.update({ where: { id }, data: w });
       else await prisma.weapon.create({ data: w });
     }
     for (const a of armors) {
-      const existing = await prisma.armor.findFirst({ where: { campaignId: null, name: a.name }, select: { id: true } });
-      if (existing) await prisma.armor.update({ where: { id: existing.id }, data: a });
+      const id = armorIds.get(nameKey(a.name));
+      if (id) await prisma.armor.update({ where: { id }, data: a });
       else await prisma.armor.create({ data: a });
     }
     const [s, w, a] = await Promise.all([

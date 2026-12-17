@@ -218,3 +218,8 @@ export function convertAll<T extends { name: string }>(rows: Row[], fn: (r: Row)
 export function catalogScope(campaignId: string) {
   return { OR: [{ campaignId: null }, { campaignId }] };
 }
+
+/** Clave de nombre sin acentos ni mayúsculas: "Látigo" y "Latigo" son el mismo ítem. */
+export function nameKey(name: string): string {
+  return norm(name).replace(/\s+/g, " ");
+}
