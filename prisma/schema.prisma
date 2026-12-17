@@ -142,10 +142,27 @@ model Spell {
   verified       Boolean          @default(false)
   createdAt      DateTime         @default(now())
 
-  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaign   Campaign?        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  characters CharacterSpell[]
 
   @@unique([campaignId, name])
   @@index([campaignId])
+}
+
+// Fase C, tramo C2 — hechizos asignados a un personaje. Los asigna el DM (D-17);
+// el jugador los ve en su ficha. El hechizo es del catálogo global o de la misma
+// campaña del personaje (lo verifica la acción, catalogScope).
+model CharacterSpell {
+  id         String   @id @default(uuid())
+  templateId String
+  spellId    String
+  createdAt  DateTime @default(now())
+
+  template CharacterTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  spell    Spell             @relation(fields: [spellId], references: [id], onDelete: Cascade)
+
+  @@unique([templateId, spellId])
+  @@index([spellId])
 }
 
 model Weapon {
@@ -266,6 +283,7 @@ model CharacterTemplate {
   actions      TemplateAction[]
   resources    CharacterResource[]
   traits       CharacterTrait[]
+  spells       CharacterSpell[] // fase C, tramo C2
 
   @@index([campaignId])
   @@index([ownerId])

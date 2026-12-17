@@ -1,6 +1,6 @@
 # Fase C — Catálogos de hechizos, armas y armaduras: alcance y plan
 
-> **Estado: alcance, decisiones de §4 (todas según la recomendación) y tramos aprobados por Gonzalo el 2026-12-13. C1 programado y probado en local contra desarrollo (§7), sin fusionar.**
+> **Estado: alcance, decisiones de §4 (todas según la recomendación) y tramos aprobados por Gonzalo el 2026-12-13. C1 publicado (PR #17, 2026-12-14). C2 programado y probado en local contra desarrollo (§8), sin fusionar.**
 > La fase C se adelanta a la B por decisión de Gonzalo (2026-12-13, `v2-historias.md` §8): los datos de la planilla ya existen y los jugadores (nivel 6) los usan en mesa.
 > Historia: H17 de [`v2-historias.md`](./v2-historias.md) (§4, fase C), decisiones D-12, D-14, D-16 y D-20, y §6–§7.5.
 > Etiquetas: **[código]** leído en `main` @ `f6f4727` · **[planilla]** `prisma/seed-data/catalogos.xlsx` al 2026-12-02 · **[regla]** · **[verificar]** · **[decidir]**.
@@ -148,3 +148,13 @@ Orden: C1 → C2 → C3 → C4; C5 en cualquier momento después de C1.
 | Pantalla | `/campaigns/[id]/catalogo` (solo DM), con acceso "Catálogo" desde la campaña: pestañas, búsqueda, filtros por clase, nivel, categoría y tipo, "solo verificados" y marca "sin verificar" |
 | Consultas | `lib/actions/queries/catalogs.ts`, sin `"use server"`, siempre con `catalogScope` (global o de esta campaña) |
 | Datos a corregir en la planilla (avisados a Gonzalo) | Porra con propiedades de daga; Espada larga "Versátil (1d8)" (es 1d10); falta el Escudo en Armaduras (se necesita en C3); acentos en "Versatil", "Municion" y "Latigo" |
+
+## 8. Tramo C2: lo hecho
+
+| Tema | Qué se hizo |
+|---|---|
+| Esquema | Tabla `CharacterSpell` (personaje + hechizo, sin repetir). Migración `20261216120000_add_character_spells`: solo crea la tabla |
+| Asignar y quitar (DM) | `lib/actions/characterSpells.ts` (`assignSpell`, `unassignSpell`), guard `requireCampaignDmAction`. Solo acepta hechizos globales o de la misma campaña (`canAssignSpell`, con tests) |
+| Edición del personaje | Sección "Hechizos": los asignados agrupados por nivel con "Quitar"; para agregar, filtro por nivel y "Solo de <clase>" (marcado por defecto si el personaje tiene clase); marca "sin verificar" |
+| Ficha del jugador | Sección "Hechizos" con la CD y el bono de ataque de conjuro, agrupados por nivel; cada uno se expande con el detalle. Si falta la característica de lanzamiento, lo avisa. El jugador no edita (D-17) |
+| Consultas | `getSpellOptions` y `getCharacterSpells` en `lib/actions/queries/catalogs.ts` |

@@ -12,6 +12,8 @@ import { ResourcesManager } from "./ResourcesManager";
 import { TraitsManager } from "./TraitsManager";
 import { TemplateEditForm } from "./TemplateEditForm";
 import { getClassResourceCatalog } from "@/lib/actions/queries/classResources";
+import { getCharacterSpells, getSpellOptions } from "@/lib/actions/queries/catalogs";
+import { SpellsManager } from "./SpellsManager";
 
 const TYPE_LABELS: Record<string, string> = {
   PLAYER:  "Jugador",
@@ -45,7 +47,7 @@ export default async function EditTemplatePage({
   if (!template || template.campaignId !== campaignId) notFound();
 
   // P2 — recursos consumibles del personaje (tabla CharacterResource). A2 — rasgos.
-  const [resources, traits, catalog] = await Promise.all([
+  const [resources, traits, catalog, assignedSpells, spellOptions] = await Promise.all([
     prisma.characterResource.findMany({
       where:   { templateId: template.id },
       orderBy: [{ fullRecoveryOnShortRest: "desc" }, { shortRestRecoveryAmount: "desc" }, { name: "asc" }],
@@ -57,6 +59,9 @@ export default async function EditTemplatePage({
     }),
     // A4: catálogo de recursos de la clase del personaje.
     template.characterClass ? getClassResourceCatalog(template.characterClass) : Promise.resolve([]),
+    // C2: hechizos asignados y los que se pueden asignar (globales o de esta campaña).
+    getCharacterSpells(template.id),
+    getSpellOptions(campaignId),
   ]);
 
   const bonus = template.initiativeBonus >= 0
@@ -275,6 +280,12 @@ export default async function EditTemplatePage({
         initialSkills={template.skillProficiencies}
         initialExpertise={template.skillExpertise}
         initialSpellcasting={template.spellcastingAbility}
+      />
+      <SpellsManager
+        templateId={template.id}
+        characterClass={template.characterClass}
+        assigned={assignedSpells.map((s) => ({ id: s.id, name: s.name, level: s.level, school: s.school, verified: s.verified }))}
+        options={spellOptions}
       />
       <TraitsManager templateId={template.id} traits={traits} />
       <ResourcesManager

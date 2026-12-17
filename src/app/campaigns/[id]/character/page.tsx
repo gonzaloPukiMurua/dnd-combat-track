@@ -14,6 +14,8 @@ import { CLASS_LABELS, HIT_DIE } from "@/domain/character/progression";
 import { PHYSICAL_FIELDS } from "@/domain/character/details";
 import { CharacterDetailsForm } from "./CharacterDetailsForm";
 import { HitDiceForm } from "./HitDiceForm";
+import { getCharacterSpells } from "@/lib/actions/queries/catalogs";
+import { groupSpellsByLevel } from "@/domain/catalog/spells";
 
 const ECONOMY_LABEL: Record<string, string> = { ACTION: "Acción", BONUS_ACTION: "Acción bonus", REACTION: "Reacción" };
 
@@ -106,6 +108,8 @@ export default async function CharacterSheetPage({
 
   const hp = `${character.currentHp ?? character.maxHp}/${character.maxHp}`;
   const ex = sheet.exhaustion;
+  // C2 — hechizos asignados por el DM, agrupados por nivel.
+  const spellGroups = groupSpellsByLevel(await getCharacterSpells(character.id));
   const classLine = [
     character.characterClass ? CLASS_LABELS[character.characterClass] : null,
     character.subclass,
@@ -214,6 +218,58 @@ export default async function CharacterSheetPage({
           />
         </section>
       )}
+
+      <section className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-xs uppercase tracking-widest text-gothic-on-surface-variant">Hechizos</h2>
+          {sheet.spell && (
+            <span className="font-gothic-data text-xs text-gothic-on-surface-variant">
+              CD {sheet.spell.saveDc} · ataque {signed(sheet.spell.attackBonus)}
+            </span>
+          )}
+        </div>
+        {spellGroups.length === 0 ? (
+          <p className="text-sm text-gothic-on-surface-variant">Sin hechizos asignados. Los asigna el DM.</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {!sheet.spell && (
+              <p className="text-xs text-gothic-on-surface-variant">
+                El DM todavía no cargó tu característica de lanzamiento: la CD y el bono de ataque aparecen cuando la cargue.
+              </p>
+            )}
+            {spellGroups.map((g) => (
+              <div key={g.level} className="flex flex-col gap-1">
+                <span className="text-[10px] uppercase tracking-widest text-gothic-on-surface-variant">{g.label}</span>
+                <ul className="flex flex-col gap-1">
+                  {g.spells.map((s) => (
+                    <li key={s.id}>
+                      <details className="rounded-gothic-sm bg-gothic-surface ring-1 ring-gothic-outline-variant">
+                        <summary className="flex cursor-pointer list-none flex-col gap-0.5 px-3 py-2">
+                          <span className="text-sm text-gothic-on-surface">
+                            {s.name}
+                            {!s.verified && <span className="ml-2 text-[10px] uppercase tracking-wide text-gothic-brass-bright">sin verificar</span>}
+                          </span>
+                          <span className="text-[10px] uppercase tracking-widest text-gothic-on-surface-variant">
+                            {s.castingTime} · {s.range}{s.concentration ? " · Concentración" : ""}{s.ritual ? " · Ritual" : ""}
+                          </span>
+                        </summary>
+                        <div className="flex flex-col gap-1 border-t border-gothic-outline-variant px-3 py-2 text-xs text-gothic-on-surface-variant">
+                          <p className="text-sm text-gothic-on-surface">{s.description}</p>
+                          <p>{s.school} · {s.components} · {s.duration}</p>
+                          {s.damage && <p>Daño o curación: {s.damage}{s.damageType ? ` ${s.damageType}` : ""}</p>}
+                          {s.save && <p>Salvación de {s.save}{sheet.spell ? ` (CD ${sheet.spell.saveDc})` : ""}</p>}
+                          {s.cantripUpgrade && <p>A nivel 5: {s.cantripUpgrade}</p>}
+                          {s.higherLevels && <p>Con espacio superior: {s.higherLevels}</p>}
+                        </div>
+                      </details>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-xs uppercase tracking-widest text-gothic-on-surface-variant">Rasgos y dotes</h2>
