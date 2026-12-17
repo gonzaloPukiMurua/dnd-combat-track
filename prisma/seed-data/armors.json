@@ -154,5 +154,18 @@
     "priceSilver": 15000,
     "source": "PHB 2024 p. ___",
     "verified": true
+  },
+  {
+    "name": "Escudo",
+    "armorType": "Escudo",
+    "baseAc": 2,
+    "dexCap": null,
+    "dexApplies": false,
+    "strengthMin": null,
+    "stealthDisadvantage": false,
+    "weight": 6,
+    "priceSilver": 100,
+    "source": "PHB 2024 p. ___ (cargado por Claude, verificar)",
+    "verified": false
   }
 ]
