@@ -13,10 +13,11 @@ const ECONOMY_OPTIONS: { value: ActionEconomy; label: string }[] = [
   { value: "REACTION",     label: "Reacción" },
 ];
 
-const KIND_LABELS: Record<string, string> = { ATTACK: "Ataque", HEAL: "Curación" };
+const KIND_LABELS: Record<string, string> = { ATTACK: "Ataque", HEAL: "Curación", SAVE: "Salvación" };
 const KIND_COLORS: Record<string, string> = {
   ATTACK: "bg-gothic-danger/20 text-gothic-danger-bright",
   HEAL:   "bg-gothic-success-bg text-gothic-success-text",
+  SAVE:   "bg-gothic-primary/20 text-gothic-primary",
 };
 
 export type RollInfo = { text: string; hit?: boolean };
@@ -126,6 +127,7 @@ export function GuidedActionPanel({
                 {a.kind === "ATTACK" && a.attackBonus != null && (
                   <>{a.attackBonus >= 0 ? `+${a.attackBonus}` : a.attackBonus}{" "}</>
                 )}
+                {a.kind === "SAVE" && <>CD {a.saveDc ?? "?"}{" "}</>}
                 {a.formula}
                 {a.uses > 1 && ` ×${a.uses}`}
               </span>
