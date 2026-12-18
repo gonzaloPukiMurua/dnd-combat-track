@@ -35,3 +35,39 @@ export async function getCharacterSpells(templateId: string) {
   });
   return rows.map((r) => r.spell);
 }
+
+// ─── C3 — armas, armadura y escudo del personaje ─────────────────────────────
+
+/** Armas y armaduras que el DM puede asignar en esta campaña (globales y propias). */
+export async function getEquipmentOptions(campaignId: string) {
+  const where = catalogScope(campaignId);
+  const [weapons, armors] = await Promise.all([
+    prisma.weapon.findMany({
+      where, orderBy: [{ category: "asc" }, { name: "asc" }],
+      select: { id: true, name: true, category: true, weaponType: true, damage: true, damageType: true, verified: true },
+    }),
+    prisma.armor.findMany({
+      where, orderBy: [{ baseAc: "asc" }, { name: "asc" }],
+      select: { id: true, name: true, armorType: true, baseAc: true, dexCap: true, dexApplies: true, strengthMin: true, stealthDisadvantage: true, verified: true },
+    }),
+  ]);
+  return { weapons, armors };
+}
+
+/** Armas asignadas (con su acción generada) y armadura y escudo equipados. */
+export async function getCharacterEquipment(templateId: string) {
+  return prisma.characterTemplate.findUnique({
+    where:  { id: templateId },
+    select: {
+      armor:   true,
+      shield:  true,
+      weapons: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          weapon: { select: { name: true, damage: true, damageType: true, properties: true, weaponType: true } },
+          action: { select: { name: true, attackBonus: true, formula: true } },
+        },
+      },
+    },
+  });
+}

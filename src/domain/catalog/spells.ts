@@ -28,3 +28,6 @@ export function groupSpellsByLevel<T extends { level: number; name: string }>(sp
       spells: [...list].sort((x, y) => x.name.localeCompare(y.name, "es")),
     }));
 }
+
+/** La misma regla para cualquier ítem de catálogo (armas, armaduras): global o de la misma campaña. */
+export const canUseCatalogItem = canAssignSpell;

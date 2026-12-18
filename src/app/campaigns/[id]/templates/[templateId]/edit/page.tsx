@@ -12,7 +12,10 @@ import { ResourcesManager } from "./ResourcesManager";
 import { TraitsManager } from "./TraitsManager";
 import { TemplateEditForm } from "./TemplateEditForm";
 import { getClassResourceCatalog } from "@/lib/actions/queries/classResources";
-import { getCharacterSpells, getSpellOptions } from "@/lib/actions/queries/catalogs";
+import { getCharacterEquipment, getCharacterSpells, getEquipmentOptions, getSpellOptions } from "@/lib/actions/queries/catalogs";
+import { EquipmentManager } from "./EquipmentManager";
+import { suggestedAc } from "@/domain/catalog/equipment";
+import { abilityModifier } from "@/domain/character/rules";
 import { SpellsManager } from "./SpellsManager";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -47,7 +50,7 @@ export default async function EditTemplatePage({
   if (!template || template.campaignId !== campaignId) notFound();
 
   // P2 — recursos consumibles del personaje (tabla CharacterResource). A2 — rasgos.
-  const [resources, traits, catalog, assignedSpells, spellOptions] = await Promise.all([
+  const [resources, traits, catalog, assignedSpells, spellOptions, equipment, equipmentOptions] = await Promise.all([
     prisma.characterResource.findMany({
       where:   { templateId: template.id },
       orderBy: [{ fullRecoveryOnShortRest: "desc" }, { shortRestRecoveryAmount: "desc" }, { name: "asc" }],
@@ -62,7 +65,17 @@ export default async function EditTemplatePage({
     // C2: hechizos asignados y los que se pueden asignar (globales o de esta campaña).
     getCharacterSpells(template.id),
     getSpellOptions(campaignId),
+    // C3: armas asignadas, armadura y escudo, y lo que se puede elegir.
+    getCharacterEquipment(template.id),
+    getEquipmentOptions(campaignId),
   ]);
+
+  // C3: CA sugerida y avisos de la armadura equipada.
+  const acSuggested = suggestedAc({ armor: equipment?.armor ?? null, shield: equipment?.shield ?? null, dexMod: abilityModifier(template.dex) });
+  const armorNotes: string[] = [];
+  if (equipment?.armor?.strengthMin && template.str < equipment.armor.strengthMin)
+    armorNotes.push(`FUE ${template.str} por debajo de ${equipment.armor.strengthMin}: −10 pies de velocidad`);
+  if (equipment?.armor?.stealthDisadvantage) armorNotes.push("Desventaja en Sigilo");
 
   const bonus = template.initiativeBonus >= 0
     ? `+${template.initiativeBonus}`
@@ -280,6 +293,20 @@ export default async function EditTemplatePage({
         initialSkills={template.skillProficiencies}
         initialExpertise={template.skillExpertise}
         initialSpellcasting={template.spellcastingAbility}
+      />
+      <EquipmentManager
+        templateId={template.id}
+        weapons={equipmentOptions.weapons}
+        armors={equipmentOptions.armors}
+        assigned={(equipment?.weapons ?? []).map((w) => ({
+          id: w.id, proficient: w.proficient, weaponId: w.weaponId, name: w.weapon.name, damageType: w.weapon.damageType,
+          action: w.action ? { name: w.action.name, attackBonus: w.action.attackBonus, formula: w.action.formula } : null,
+        }))}
+        armorId={template.armorId}
+        shieldId={template.shieldId}
+        currentAc={template.baseAc}
+        suggestedAc={acSuggested}
+        armorNotes={armorNotes}
       />
       <SpellsManager
         templateId={template.id}

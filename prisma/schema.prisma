@@ -165,6 +165,25 @@ model CharacterSpell {
   @@index([spellId])
 }
 
+// Fase C, tramo C3 — armas del catálogo asignadas a un personaje. Cada una genera
+// una acción de ataque (TemplateAction) con el bono y el daño calculados; la acción
+// se recalcula cuando cambian las características o el nivel (syncWeaponActions).
+model CharacterWeapon {
+  id         String   @id @default(uuid())
+  templateId String
+  weaponId   String
+  proficient Boolean  @default(true)
+  actionId   String?  @unique
+  createdAt  DateTime @default(now())
+
+  template CharacterTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  weapon   Weapon            @relation(fields: [weaponId], references: [id], onDelete: Cascade)
+  action   TemplateAction?   @relation(fields: [actionId], references: [id], onDelete: SetNull)
+
+  @@unique([templateId, weaponId])
+  @@index([weaponId])
+}
+
 model Weapon {
   id          String   @id @default(uuid())
   campaignId  String?
@@ -182,7 +201,8 @@ model Weapon {
   verified    Boolean  @default(false)
   createdAt   DateTime @default(now())
 
-  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaign   Campaign?         @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  characters CharacterWeapon[]
 
   @@unique([campaignId, name])
   @@index([campaignId])
@@ -204,7 +224,9 @@ model Armor {
   verified            Boolean  @default(false)
   createdAt           DateTime @default(now())
 
-  campaign Campaign? @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  campaign        Campaign?           @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  wornAsArmor     CharacterTemplate[] @relation("TemplateArmor")
+  carriedAsShield CharacterTemplate[] @relation("TemplateShield")
 
   @@unique([campaignId, name])
   @@index([campaignId])
@@ -270,6 +292,10 @@ model CharacterTemplate {
   build               String? // complexión y/o peso
   backstory           String? // máx. 300 caracteres, validado en la acción
   armorName           String? // solo el nombre; la CA la escribe el DM en baseAc (7.4)
+  // Fase C, tramo C3 — armadura y escudo elegidos del catálogo. Sugieren la CA;
+  // la que vale sigue siendo baseAc (7.4), que el DM puede igualar a la sugerida.
+  armorId             String?
+  shieldId            String?
   silver              Int             @default(0)
   hitDiceUsed         Int             @default(0) // dados de golpe gastados; el total es el nivel
   tempHp              Int             @default(0) // PG temporales entre combates (A-H2)
@@ -284,6 +310,9 @@ model CharacterTemplate {
   resources    CharacterResource[]
   traits       CharacterTrait[]
   spells       CharacterSpell[] // fase C, tramo C2
+  weapons      CharacterWeapon[] // fase C, tramo C3
+  armor        Armor?              @relation("TemplateArmor", fields: [armorId], references: [id], onDelete: SetNull)
+  shield       Armor?              @relation("TemplateShield", fields: [shieldId], references: [id], onDelete: SetNull)
 
   @@index([campaignId])
   @@index([ownerId])
@@ -369,7 +398,8 @@ model MonsterTemplate {
 // MonsterTemplate (etapa-3-acciones-tiradas.md §2). Read live at roll time — never
 // snapshotted onto CombatParticipant, unlike HP/AC/ability scores.
 model TemplateAction {
-  id                  String        @id @default(uuid())
+  id                  String           @id @default(uuid())
+  generatedBy         CharacterWeapon? // fase C, tramo C3: el arma del catálogo que generó esta acción
   characterTemplateId String?
   monsterTemplateId   String?
   name                String // "Espada larga", "Mordisco", "Curar heridas"
@@ -377,9 +407,9 @@ model TemplateAction {
   attackBonus         Int? // required if kind = ATTACK, null if kind = HEAL
   formula             String // dice notation — damage if ATTACK, healing if HEAL
   damageType          String? // flavor only ("cortante", "fuego") — not mechanical
-  uses                Int           @default(1) // times the formula is rolled per use — multiattack ("Bite ×3") = 3; formula stays single-hit
-  economyType         ActionEconomy @default(ACTION) // which action-economy slot this consumes (etapa-3-acciones-tiradas.md §4b) — connects to CombatParticipant.actionUsed/bonusUsed/reactionUsed at roll time
-  order               Int           @default(0) // display order within the template
+  uses                Int              @default(1) // times the formula is rolled per use — multiattack ("Bite ×3") = 3; formula stays single-hit
+  economyType         ActionEconomy    @default(ACTION) // which action-economy slot this consumes (etapa-3-acciones-tiradas.md §4b) — connects to CombatParticipant.actionUsed/bonusUsed/reactionUsed at roll time
+  order               Int              @default(0) // display order within the template
 
   characterTemplate CharacterTemplate? @relation(fields: [characterTemplateId], references: [id], onDelete: Cascade)
   monsterTemplate   MonsterTemplate?   @relation(fields: [monsterTemplateId], references: [id], onDelete: Cascade)

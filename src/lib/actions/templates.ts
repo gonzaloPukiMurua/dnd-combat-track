@@ -7,6 +7,7 @@ import { requireCampaignDmAction, UnauthorizedError } from "@/lib/auth/action-gu
 import { usedAfterRest } from "@/domain/character/resources";
 import { isCharacterClass, levelError, longRestState, type CharacterKind } from "@/domain/character/progression";
 import { validateDmDetails } from "@/domain/character/details";
+import { syncWeaponActions } from "@/lib/actions/internal/weaponActions";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -166,6 +167,9 @@ export async function updateTemplate(
     // Note: type is intentionally not updatable — changing a PC to a Monster
     // mid-campaign causes confusion. Create a new template instead.
   });
+
+  // C3: los ataques de las armas del catálogo dependen de FUE, DES y nivel.
+  await syncWeaponActions(id);
 
   revalidatePath(`/campaigns/${existing.campaignId}/templates`);
   revalidatePath(`/campaigns/${existing.campaignId}/templates/${id}/edit`);
