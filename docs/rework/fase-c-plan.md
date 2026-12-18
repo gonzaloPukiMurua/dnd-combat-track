@@ -1,6 +1,6 @@
 # Fase C — Catálogos de hechizos, armas y armaduras: alcance y plan
 
-> **Estado: alcance, decisiones de §4 (todas según la recomendación) y tramos aprobados por Gonzalo el 2026-12-13. C1 publicado (PR #17, 2026-12-14). C2 programado y probado en local contra desarrollo (§8), sin fusionar.**
+> **Estado: alcance, decisiones de §4 (todas según la recomendación) y tramos aprobados por Gonzalo el 2026-12-13. C1 publicado (PR #17, 2026-12-14). C2 publicado (PR #20, 2026-12-16). C3 programado y probado en local contra desarrollo (§9), sin fusionar.**
 > La fase C se adelanta a la B por decisión de Gonzalo (2026-12-13, `v2-historias.md` §8): los datos de la planilla ya existen y los jugadores (nivel 6) los usan en mesa.
 > Historia: H17 de [`v2-historias.md`](./v2-historias.md) (§4, fase C), decisiones D-12, D-14, D-16 y D-20, y §6–§7.5.
 > Etiquetas: **[código]** leído en `main` @ `f6f4727` · **[planilla]** `prisma/seed-data/catalogos.xlsx` al 2026-12-02 · **[regla]** · **[verificar]** · **[decidir]**.
@@ -158,3 +158,15 @@ Orden: C1 → C2 → C3 → C4; C5 en cualquier momento después de C1.
 | Edición del personaje | Sección "Hechizos": los asignados agrupados por nivel con "Quitar"; para agregar, filtro por nivel y "Solo de <clase>" (marcado por defecto si el personaje tiene clase); marca "sin verificar" |
 | Ficha del jugador | Sección "Hechizos" con la CD y el bono de ataque de conjuro, agrupados por nivel; cada uno se expande con el detalle. Si falta la característica de lanzamiento, lo avisa. El jugador no edita (D-17) |
 | Consultas | `getSpellOptions` y `getCharacterSpells` en `lib/actions/queries/catalogs.ts` |
+
+## 9. Tramo C3: lo hecho
+
+| Tema | Qué se hizo |
+|---|---|
+| Esquema | Tabla `CharacterWeapon` (personaje + arma, competencia, acción generada) y en `CharacterTemplate` `armorId` y `shieldId`. Migración `20261218120000_add_character_equipment`: una tabla y dos columnas opcionales |
+| Ataque con arma | `weaponAttack` (`domain/catalog/equipment.ts`, tests): a distancia usa DES, sutil la mayor entre FUE y DES, el resto FUE; bono = modificador + competencia si es competente; daño = dados + el mismo modificador. Un arma de daño fijo (cerbatana) no genera acción y lo avisa |
+| Acciones generadas | `syncWeaponActions` (`lib/actions/internal/weaponActions.ts`, sin `"use server"`) crea o actualiza la acción de cada arma. Se llama al asignar, al cambiar la competencia y desde `updateTemplate`, así un cambio de FUE, DES o nivel recalcula los ataques. Si ya hay una acción manual con el mismo nombre, la generada se llama "<arma> (arma)" |
+| Acciones del DM | `lib/actions/equipment.ts`: `assignWeapon`, `setWeaponProficient`, `unassignWeapon` (borra también su acción), `setArmor`, `applySuggestedAc`. Guard de DM; solo ítems globales o de la misma campaña; el escudo va en su propio campo |
+| CA sugerida | `suggestedAc`: sin armadura 10 + DES; ligera base + DES; media base + DES hasta el tope; pesada base; escudo +2 si está equipado (aprobado por Gonzalo). La CA que vale sigue siendo la del DM (7.4); "Usar la sugerida" la iguala. Avisa FUE mínima no alcanzada y desventaja en Sigilo |
+| Pantallas | Edición del personaje: sección "Armas, armadura y escudo". Ficha: bajo la CA, el nombre de la armadura y el escudo; los ataques aparecen en "Armas y acciones" |
+| Fuera de C3 | Daño versátil (a dos manos) como acción aparte; maestría de armas; cargar munición |

@@ -70,6 +70,9 @@ export default async function CharacterSheetPage({
       resources: { orderBy: [{ fullRecoveryOnShortRest: "desc" }, { shortRestRecoveryAmount: "desc" }, { name: "asc" }] },
       traits:    { orderBy: [{ order: "asc" }, { createdAt: "asc" }] },
       actions:   { orderBy: { order: "asc" } },
+      // C3: armadura y escudo del catálogo, para mostrarlos bajo la CA.
+      armor:     { select: { name: true, stealthDisadvantage: true } },
+      shield:    { select: { name: true } },
     },
   });
 
@@ -135,7 +138,15 @@ export default async function CharacterSheetPage({
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatBox label="PV" value={hp} />
         <StatBox label="PV temporales" value={String(character.tempHp)} />
-        <StatBox label="CA" value={String(character.baseAc)} sub={character.armorName ?? undefined} />
+        <StatBox
+          label="CA"
+          value={String(character.baseAc)}
+          sub={
+            [character.armor?.name, character.shield?.name].filter(Boolean).join(" y ") ||
+            character.armorName ||
+            undefined
+          }
+        />
         <StatBox label="Iniciativa" value={signed(character.initiativeBonus)} />
         <StatBox label="Competencia" value={signed(sheet.proficiencyBonus)} />
         {character.characterClass ? (
