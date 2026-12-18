@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireCampaignDmAction, UnauthorizedError } from "@/lib/auth/action-guards";
 import { ABILITY_KEYS, SKILLS, type Ability, type SkillName } from "@/domain/character/rules";
+import { syncSpellActions } from "@/lib/actions/internal/spellActions";
 
 // P2 / D-8 — el DM marca a mano las competencias del personaje (salvaciones,
 // habilidades, pericia) y su característica de lanzamiento. Solo DM: son datos de
@@ -65,6 +66,9 @@ export async function updateTemplateSheet(templateId: string, input: SheetInput)
       spellcastingAbility: spell as Ability | null,
     },
   });
+  // C4: cambiar la característica de lanzamiento cambia el ataque y la CD de los hechizos.
+  await syncSpellActions(templateId);
+  revalidatePath(`/campaigns/${template.campaignId}/templates/${templateId}/edit`);
   revalidatePath(`/campaigns/${template.campaignId}/character`);
   revalidatePath(`/campaigns/${template.campaignId}/templates`);
   return { ok: true };

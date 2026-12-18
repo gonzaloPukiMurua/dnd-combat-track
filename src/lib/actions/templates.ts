@@ -8,6 +8,7 @@ import { usedAfterRest } from "@/domain/character/resources";
 import { isCharacterClass, levelError, longRestState, type CharacterKind } from "@/domain/character/progression";
 import { validateDmDetails } from "@/domain/character/details";
 import { syncWeaponActions } from "@/lib/actions/internal/weaponActions";
+import { syncSpellActions } from "@/lib/actions/internal/spellActions";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -170,6 +171,8 @@ export async function updateTemplate(
 
   // C3: los ataques de las armas del catálogo dependen de FUE, DES y nivel.
   await syncWeaponActions(id);
+  // C4: el ataque y la CD de las acciones de hechizo dependen del nivel y las características.
+  await syncSpellActions(id);
 
   revalidatePath(`/campaigns/${existing.campaignId}/templates`);
   revalidatePath(`/campaigns/${existing.campaignId}/templates/${id}/edit`);

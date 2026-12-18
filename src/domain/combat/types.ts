@@ -1,7 +1,8 @@
 export type AcModifier = { source: string; value: number };
 export type Condition  = { name: string };
 
-export type ActionKind    = "ATTACK" | "HEAL";
+// SAVE (fase C, tramo C4): hechizo con tirada de salvación — sin tirada de ataque.
+export type ActionKind    = "ATTACK" | "HEAL" | "SAVE";
 export type ActionEconomy = "ACTION" | "BONUS_ACTION" | "REACTION";
 
 // Read-only view of a TemplateAction as surfaced on a combat participant
@@ -16,6 +17,8 @@ export type TemplateActionView = {
   damageType:  string | null;
   uses:        number;
   economyType: ActionEconomy;
+  saveDc:      number | null; // solo SAVE
+  saveAbility: string | null; // solo SAVE
 };
 
 export type Participant = {

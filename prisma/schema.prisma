@@ -38,6 +38,7 @@ enum CampaignRole {
 enum ActionKind {
   ATTACK
   HEAL
+  SAVE // fase C, tramo C4: hechizo con tirada de salvación (CD), sin tirada de ataque
 }
 
 enum ActionEconomy {
@@ -144,6 +145,7 @@ model Spell {
 
   campaign   Campaign?        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   characters CharacterSpell[]
+  actions    TemplateAction[]
 
   @@unique([campaignId, name])
   @@index([campaignId])
@@ -400,6 +402,12 @@ model MonsterTemplate {
 model TemplateAction {
   id                  String           @id @default(uuid())
   generatedBy         CharacterWeapon? // fase C, tramo C3: el arma del catálogo que generó esta acción
+  // Fase C, tramo C4 (D-16) — acción creada desde un hechizo asignado al personaje.
+  spellId             String?
+  slotLevel           Int? // nivel del espacio con que se lanza; vacío en trucos
+  saveDc              Int? // solo SAVE: la CD del lanzador
+  saveAbility         String? // solo SAVE: característica de la salvación
+  spell               Spell?           @relation(fields: [spellId], references: [id], onDelete: Cascade)
   characterTemplateId String?
   monsterTemplateId   String?
   name                String // "Espada larga", "Mordisco", "Curar heridas"

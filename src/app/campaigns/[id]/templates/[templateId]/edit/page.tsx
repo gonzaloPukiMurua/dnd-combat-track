@@ -17,6 +17,7 @@ import { EquipmentManager } from "./EquipmentManager";
 import { suggestedAc } from "@/domain/catalog/equipment";
 import { abilityModifier } from "@/domain/character/rules";
 import { SpellsManager } from "./SpellsManager";
+import { spellcastingOf } from "@/lib/actions/internal/spellActions";
 
 const TYPE_LABELS: Record<string, string> = {
   PLAYER:  "Jugador",
@@ -283,6 +284,8 @@ export default async function EditTemplatePage({
           damageType:  a.damageType,
           uses:        a.uses,
           economyType: a.economyType,
+          saveDc:      a.saveDc,
+          saveAbility: a.saveAbility,
         }))}
       />
 
@@ -311,8 +314,14 @@ export default async function EditTemplatePage({
       <SpellsManager
         templateId={template.id}
         characterClass={template.characterClass}
-        assigned={assignedSpells.map((s) => ({ id: s.id, name: s.name, level: s.level, school: s.school, verified: s.verified }))}
+        assigned={assignedSpells.map((s) => ({
+          id: s.id, name: s.name, level: s.level, school: s.school, verified: s.verified,
+          castingTime: s.castingTime, damage: s.damage, damageType: s.damageType, save: s.save,
+          cantripUpgrade: s.cantripUpgrade, higherLevels: s.higherLevels,
+          actionNames: template.actions.filter((a) => a.spellId === s.id).map((a) => a.name),
+        }))}
         options={spellOptions}
+        caster={{ characterLevel: template.level, spellcasting: spellcastingOf(template) }}
       />
       <TraitsManager templateId={template.id} traits={traits} />
       <ResourcesManager

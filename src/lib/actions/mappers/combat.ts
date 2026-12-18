@@ -19,6 +19,8 @@ type RawAction = {
   damageType:  string | null;
   uses:        number;
   economyType: string;
+  saveDc:      number | null;
+  saveAbility: string | null;
 };
 
 function mapAction(a: RawAction): TemplateActionView {
@@ -31,6 +33,8 @@ function mapAction(a: RawAction): TemplateActionView {
     damageType:  a.damageType,
     uses:        a.uses,
     economyType: a.economyType as ActionEconomy,
+    saveDc:      a.saveDc,
+    saveAbility: a.saveAbility,
   };
 }
 
