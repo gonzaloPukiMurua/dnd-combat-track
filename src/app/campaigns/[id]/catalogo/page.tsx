@@ -4,8 +4,8 @@ import { getCatalogs } from "@/lib/actions/queries/catalogs";
 import { CatalogBrowser } from "./CatalogBrowser";
 
 // Fase C, tramo C1 — catálogo de hechizos, armas y armaduras para el DM:
-// los globales (cargados desde la planilla) y, desde C5, los propios de la campaña.
-// De solo lectura en este tramo.
+// los globales (cargados desde la planilla) y los propios de la campaña (C5),
+// que el DM crea, clona, edita y borra desde acá.
 export default async function CatalogPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: campaignId } = await params;
   await requireCampaignDm(campaignId);
@@ -20,10 +20,12 @@ export default async function CatalogPage({ params }: { params: Promise<{ id: st
         <h1 className="font-gothic-headline text-gothic-headline-sm text-gothic-primary">Catálogo</h1>
         <p className="text-sm text-gothic-on-surface-variant">
           Hechizos, armas y armaduras disponibles en la campaña. Los marcados “sin verificar” todavía no se compararon con el libro.
+          Para cambiar uno global, clonalo: la copia queda en la campaña y la podés editar.
         </p>
       </div>
 
       <CatalogBrowser
+        campaignId={campaignId}
         spells={spells.map((s) => ({
           id: s.id, name: s.name, level: s.level, school: s.school, castingTime: s.castingTime, range: s.range,
           components: s.components, duration: s.duration, concentration: s.concentration, ritual: s.ritual,

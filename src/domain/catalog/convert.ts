@@ -223,3 +223,53 @@ export function catalogScope(campaignId: string) {
 export function nameKey(name: string): string {
   return norm(name).replace(/\s+/g, " ");
 }
+
+// ─── Fase C, tramo C5: de vuelta a fila (editar y clonar contenido del DM) ───
+// El formulario del DM manda las mismas columnas que la planilla, así que lo
+// valida spellFromRow/weaponFromRow/armorFromRow con las mismas reglas. Estas
+// funciones hacen el camino inverso para precargar el formulario.
+
+const CLASS_NAMES: Record<string, string> = {
+  ARTIFICER: "Artífice", BARBARIAN: "Bárbaro", BARD: "Bardo", WARLOCK: "Brujo", CLERIC: "Clérigo",
+  DRUID: "Druida", RANGER: "Explorador", FIGHTER: "Guerrero", SORCERER: "Hechicero", WIZARD: "Mago",
+  MONK: "Monje", PALADIN: "Paladín", ROGUE: "Pícaro",
+};
+
+const yes = (b: boolean) => (b ? "Sí" : "No");
+const text = (v: string | number | null) => (v === null ? "" : String(v));
+
+export function spellToRow(s: SpellData): Row {
+  return {
+    "Nombre": s.name, "Nivel": String(s.level), "Escuela": s.school, "Tiempo de lanzamiento": s.castingTime,
+    "Alcance": s.range, "Componentes": s.components, "Duración": s.duration,
+    "Concentración": yes(s.concentration), "Ritual": yes(s.ritual),
+    "Clases": s.classes.map((c) => CLASS_NAMES[c] ?? c).join(", "),
+    "Daño o curación": text(s.damage), "Tipo de daño": text(s.damageType), "Salvación": text(s.save),
+    "Descripción breve": s.description, "Mejora de cantrip a nivel 5": text(s.cantripUpgrade),
+    "Usando espacio de hechizo superior": text(s.higherLevels), "Fuente": text(s.source), "Verificado": yes(s.verified),
+  };
+}
+
+export function weaponToRow(w: WeaponData): Row {
+  return {
+    "Nombre": w.name, "Categoría": w.category, "Tipo": w.weaponType, "Daño": w.damage, "Tipo de daño": w.damageType,
+    "Propiedades": w.properties.join(", "), "Maestría": text(w.mastery), "Alcance (pies)": text(w.range),
+    "Peso (lb)": text(w.weight), "Precio (pp)": text(w.priceSilver), "Fuente": text(w.source), "Verificado": yes(w.verified),
+  };
+}
+
+export function armorToRow(a: ArmorData): Row {
+  let cap = "";
+  if (!a.dexApplies) cap = a.armorType === "Escudo" || a.armorType === "Pesada" ? "" : "No suma";
+  else if (a.dexCap !== null) cap = String(a.dexCap);
+  return {
+    "Nombre": a.name, "Tipo": a.armorType, "CA base": String(a.baseAc), "Tope de DES": cap,
+    "FUE mínima": text(a.strengthMin), "Desventaja en Sigilo": yes(a.stealthDisadvantage),
+    "Peso (lb)": text(a.weight), "Precio (pp)": text(a.priceSilver), "Fuente": text(a.source), "Verificado": yes(a.verified),
+  };
+}
+
+/** Nombre para el clon de un ítem global: el DM lo renombra si quiere. */
+export function cloneName(name: string): string {
+  return `${name} (copia)`;
+}
