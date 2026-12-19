@@ -82,3 +82,40 @@ test("nameKey: ignora acentos, mayúsculas y espacios repetidos", () => {
   assert.equal(c.nameKey("Bola  de Fuego"), c.nameKey("bola de fuego"));
   assert.notEqual(c.nameKey("Daga"), c.nameKey("Dardo"));
 });
+
+// ─── C5: ida y vuelta fila ↔ datos ───────────────────────────────────────────
+
+test("spellToRow: ida y vuelta conserva los datos, con clases acentuadas", () => {
+  const r = c.spellFromRow({ ...spell, "Clases": "Clérigo, Paladín, Artífice" });
+  assert.equal(r.ok, true);
+  if (!r.ok) return;
+  const row = c.spellToRow(r.data);
+  assert.equal(row["Clases"], "Clérigo, Paladín, Artífice");
+  const back = c.spellFromRow(row);
+  assert.deepEqual(back, r);
+});
+
+test("weaponToRow: ida y vuelta conserva propiedades con paréntesis", () => {
+  const r = c.weaponFromRow({
+    "Nombre": "Lanza", "Categoría": "Sencilla", "Tipo": "Cuerpo a cuerpo", "Daño": "1d6", "Tipo de daño": "Perforante",
+    "Propiedades": "Arrojadiza (20/60), Versátil (1d8)", "Maestría": "Debilitar", "Alcance (pies)": "", "Peso (lb)": "3",
+    "Precio (pp)": "10", "Fuente": "", "Verificado": "No",
+  });
+  assert.equal(r.ok, true);
+  if (!r.ok) return;
+  assert.deepEqual(c.weaponFromRow(c.weaponToRow(r.data)), r);
+});
+
+test("armorToRow: ida y vuelta para ligera, media, pesada y escudo", () => {
+  const base = { "FUE mínima": "", "Desventaja en Sigilo": "No", "Peso (lb)": "", "Precio (pp)": "", "Fuente": "", "Verificado": "Sí" };
+  for (const [tipo, ca, tope] of [["Ligera", "11", ""], ["Media", "14", "2"], ["Pesada", "16", "No suma"], ["Escudo", "2", ""]]) {
+    const r = c.armorFromRow({ ...base, "Nombre": tipo, "Tipo": tipo, "CA base": ca, "Tope de DES": tope });
+    assert.equal(r.ok, true, tipo);
+    if (!r.ok) continue;
+    assert.deepEqual(c.armorFromRow(c.armorToRow(r.data)), r, tipo);
+  }
+});
+
+test("cloneName: marca la copia", () => {
+  assert.equal(c.cloneName("Bola de fuego"), "Bola de fuego (copia)");
+});
