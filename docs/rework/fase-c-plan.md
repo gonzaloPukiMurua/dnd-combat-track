@@ -1,6 +1,6 @@
 # Fase C — Catálogos de hechizos, armas y armaduras: alcance y plan
 
-> **Estado: alcance, decisiones de §4 (todas según la recomendación) y tramos aprobados por Gonzalo el 2026-12-13. C1 publicado (PR #17, 2026-12-14). C2 publicado (PR #20, 2026-12-16). C3 programado y probado en local contra desarrollo (§9), sin fusionar.**
+> **Estado: alcance, decisiones de §4 (todas según la recomendación) y tramos aprobados por Gonzalo el 2026-12-13. C1 publicado (PR #17, 2026-12-14). C2 publicado (PR #20, 2026-12-16). C3 publicado (PR #22, 2026-12-17). C4 publicado (PR #23, 2026-12-19). C5 publicado (PR #24, 2026-12-19). Queda C6, opcional (§4.4).**
 > La fase C se adelanta a la B por decisión de Gonzalo (2026-12-13, `v2-historias.md` §8): los datos de la planilla ya existen y los jugadores (nivel 6) los usan en mesa.
 > Historia: H17 de [`v2-historias.md`](./v2-historias.md) (§4, fase C), decisiones D-12, D-14, D-16 y D-20, y §6–§7.5.
 > Etiquetas: **[código]** leído en `main` @ `f6f4727` · **[planilla]** `prisma/seed-data/catalogos.xlsx` al 2026-12-02 · **[regla]** · **[verificar]** · **[decidir]**.
@@ -93,7 +93,7 @@ model Armor  {  // tipo, CA base, tope DES, FUE mínima, desventaja Sigilo, peso
 model CharacterSpell  { templateId, spellId, @@unique }       // hechizos asignados
 model CharacterWeapon { templateId, weaponId, proficient, actionId? }  // la acción generada
 // CharacterTemplate: armorId?, shieldId? (se mantienen armorName y baseAc)
-// TemplateAction: kind + SPELL y SAVE, spellId?, slotLevel?
+// TemplateAction: kind + SAVE, spellId?, slotLevel?, saveDc?, saveAbility? (así quedó en C4, §10: el ataque de conjuro usa ATTACK y la curación HEAL)
 ```
 
 Todas las columnas nuevas son opcionales o tablas nuevas: ninguna migración borra ni transforma datos existentes.
@@ -170,3 +170,25 @@ Orden: C1 → C2 → C3 → C4; C5 en cualquier momento después de C1.
 | CA sugerida | `suggestedAc`: sin armadura 10 + DES; ligera base + DES; media base + DES hasta el tope; pesada base; escudo +2 si está equipado (aprobado por Gonzalo). La CA que vale sigue siendo la del DM (7.4); "Usar la sugerida" la iguala. Avisa FUE mínima no alcanzada y desventaja en Sigilo |
 | Pantallas | Edición del personaje: sección "Armas, armadura y escudo". Ficha: bajo la CA, el nombre de la armadura y el escudo; los ataques aparecen en "Armas y acciones" |
 | Fuera de C3 | Daño versátil (a dos manos) como acción aparte; maestría de armas; cargar munición |
+
+## 10. Tramo C4: lo hecho
+
+| Tema | Qué se hizo |
+|---|---|
+| Esquema | `ActionKind` suma `SAVE` (hechizo con tirada de salvación, sin tirada de ataque). `TemplateAction` suma `spellId`, `slotLevel`, `saveDc` y `saveAbility`, todos opcionales. Migración `20261218150000_add_spell_actions`: un valor de enum y cuatro columnas opcionales |
+| Borrador de la acción | `spellActionDraft` (`domain/catalog/spellActions.ts`, tests). Sugiere el tipo (salvación si el hechizo la tiene; curación si tiene dados sin tipo de daño; si no, ataque de conjuro). Toma la economía del tiempo de lanzamiento (acción, bonus o reacción; más largo no entra en combate). Espacio del nivel del hechizo al 9: si el catálogo dice "XdY por cada nivel" con el mismo dado, suma esos dados; si no, deja la base y avisa. Trucos: los dados escalan en 5, 11 y 17 si el catálogo trae la mejora. "N × tirada" pasa a N usos. Curación + modificador de lanzamiento, salvo que el catálogo ya traiga un número fijo |
+| Crear la acción (DM) | `createSpellAction` (`lib/actions/characterSpells.ts`): guard de DM, solo hechizos asignados al personaje. Edición del personaje: "Crear acción" en cada hechizo con daño o curación, con tipo, espacio y fórmula editable (tiene que seguir siendo NdM±K). Quitar el hechizo borra sus acciones |
+| Al día con el personaje | `syncSpellActions` (`lib/actions/internal/spellActions.ts`) actualiza el bono de ataque y la CD al editar el personaje o cambiar la característica de lanzamiento. La fórmula no se toca: puede haberla corregido el DM |
+| Combate | Panel guiado, rama SAVE: tira el daño y muestra "CD N de <característica> · fórmula=total (mitad: M)"; el DM aplica el total, la mitad o nada con el botón Daño de siempre. El editor manual de acciones y la ficha del jugador muestran Salvación con su CD |
+| Fuera de C4 | Gastar el espacio al lanzar (sigue manual, §2); efectos sin daño (condiciones); "+1 rayo por nivel" y daño extra con otro dado (se avisa, el DM corrige la fórmula) |
+
+## 11. Tramo C5: lo hecho
+
+| Tema | Qué se hizo |
+|---|---|
+| Pantalla | Catálogo: "+ Nuevo … de la campaña" en cada pestaña; "Clonar a la campaña" en los globales (formulario precargado, nombre "X (copia)"; el original no cambia); "Editar" y "Borrar" en los propios, con confirmación en la misma fila |
+| Validación | El formulario manda las columnas de la planilla y lo validan `spellFromRow`, `weaponFromRow` y `armorFromRow`: mismas reglas y mensajes que la carga. `spellToRow`, `weaponToRow`, `armorToRow` y `cloneName` (`convert.ts`, tests de ida y vuelta) precargan editar y clonar |
+| Acciones del DM | `lib/actions/catalogContent.ts`: `saveCatalogItem` y `deleteCatalogItem`. Guard de DM; solo editan o borran ítems con el `campaignId` de la campaña, nunca globales. Nombres repetidos en la campaña (sin acentos ni mayúsculas) se rechazan. Editar un arma resincroniza los ataques de quienes la tienen |
+| Borrar | Se bloquea si algún personaje usa el ítem ("Lo usa N personajes: quitalo de su ficha antes de borrarlo"), así no desaparecen acciones ni CA sin que el DM lo vea |
+| Verificado | El contenido propio se guarda como verificado: lo decide el DM, no el libro. No lleva la marca "sin verificar" ni lo oculta el filtro "Solo verificados" |
+| Esquema | Sin migración: las tablas tienen `campaignId` desde C1 (§4.1) |
