@@ -18,6 +18,8 @@ type ActionRow = {
   damageType:  string | null;
   uses:        number;
   economyType: string;
+  saveDc:      number | null;
+  saveAbility: string | null;
 };
 
 const labelClass = "text-xs font-medium uppercase tracking-widest text-gothic-on-surface-variant";
@@ -25,11 +27,19 @@ const inputClass =
   "w-full rounded-gothic-sm bg-gothic-surface-low px-3 py-2 font-gothic-body text-sm text-gothic-on-surface outline-none ring-1 ring-gothic-outline-variant shadow-[inset_0_1px_4px_rgba(0,0,0,0.5)] transition-all placeholder:text-gothic-outline focus:bg-gothic-surface focus:ring-gothic-primary";
 const numberInputClass = `${inputClass} font-mono`;
 
-const KIND_LABELS: Record<string, string> = { ATTACK: "Ataque", HEAL: "Curación" };
+const KIND_LABELS: Record<string, string> = { ATTACK: "Ataque", HEAL: "Curación", SAVE: "Salvación" };
 const KIND_COLORS: Record<string, string> = {
   ATTACK: "bg-gothic-danger/20 text-gothic-danger-bright",
   HEAL:   "bg-gothic-success-bg text-gothic-success-text",
+  SAVE:   "bg-gothic-primary/20 text-gothic-primary",
 };
+
+// C4 — las salvaciones de los hechizos del catálogo usan el nombre completo.
+const SAVE_ABILITIES = ["Fuerza", "Destreza", "Constitución", "Inteligencia", "Sabiduría", "Carisma"];
+
+function saveText(a: { saveDc: number | null; saveAbility: string | null }): string {
+  return `CD ${a.saveDc ?? "?"} ${a.saveAbility ?? ""}`.trim();
+}
 
 const ECONOMY_LABELS: Record<string, string> = {
   ACTION:       "Acción",
@@ -60,6 +70,7 @@ function ActionForm({
     const fd = new FormData(e.currentTarget);
     const attackBonusRaw = fd.get("attackBonus")?.toString().trim();
     const usesRaw = fd.get("uses")?.toString().trim();
+    const saveDcRaw = fd.get("saveDc")?.toString().trim();
     const input: TemplateActionInput = {
       name:       fd.get("name")?.toString() ?? "",
       kind,
@@ -68,6 +79,8 @@ function ActionForm({
       damageType: fd.get("damageType")?.toString() ?? null,
       uses:       usesRaw ? Number(usesRaw) : null,
       economyType: fd.get("economyType")?.toString(),
+      saveDc:      kind === "SAVE" && saveDcRaw ? Number(saveDcRaw) : null,
+      saveAbility: kind === "SAVE" ? fd.get("saveAbility")?.toString() ?? null : null,
     };
     setError(null);
     startTransition(async () => {
@@ -101,6 +114,7 @@ function ActionForm({
           <select name="kind" value={kind} onChange={(e) => setKind(e.target.value)} className={inputClass}>
             <option value="ATTACK">Ataque</option>
             <option value="HEAL">Curación</option>
+            <option value="SAVE">Salvación</option>
           </select>
         </div>
       </div>
@@ -133,6 +147,19 @@ function ActionForm({
               placeholder="+5"
               className={numberInputClass}
             />
+          </div>
+        ) : kind === "SAVE" ? (
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5">
+              <label className={labelClass}>CD</label>
+              <input name="saveDc" type="number" min={1} max={30} defaultValue={initial?.saveDc ?? ""} required placeholder="13" className={numberInputClass} />
+            </div>
+            <div className="space-y-1.5">
+              <label className={labelClass}>Salvación</label>
+              <select name="saveAbility" defaultValue={initial?.saveAbility ?? "Destreza"} className={inputClass}>
+                {SAVE_ABILITIES.map((ab) => <option key={ab} value={ab}>{ab}</option>)}
+              </select>
+            </div>
           </div>
         ) : (
           <div />
@@ -227,6 +254,7 @@ function ActionListItem({ action }: { action: ActionRow }) {
           {action.kind === "ATTACK" && action.attackBonus != null && (
             <span>{action.attackBonus >= 0 ? `+${action.attackBonus}` : action.attackBonus}</span>
           )}
+          {action.kind === "SAVE" && <span>{saveText(action)}</span>}
           <span className="text-gothic-on-surface">{action.formula}</span>
           {action.uses > 1 && <span>×{action.uses}</span>}
           {action.damageType && <span className="italic">{action.damageType}</span>}
@@ -260,6 +288,7 @@ function ActionListItem({ action }: { action: ActionRow }) {
         {action.kind === "ATTACK" && action.attackBonus != null && (
           <span>{action.attackBonus >= 0 ? `+${action.attackBonus}` : action.attackBonus}</span>
         )}
+        {action.kind === "SAVE" && <span>{saveText(action)}</span>}
         <span className="text-gothic-on-surface">{action.formula}</span>
         {action.uses > 1 && <span>×{action.uses}</span>}
         {action.damageType && <span className="italic">{action.damageType}</span>}
@@ -291,7 +320,7 @@ export function TemplateActionsSection({
         <div>
           <h2 className="font-gothic-headline text-lg text-gothic-primary">Acciones</h2>
           <p className="text-xs text-gothic-on-surface-variant mt-0.5">
-            Ataques y curaciones con su fórmula de dados, para tirar en combate.
+            Ataques, salvaciones y curaciones con su fórmula de dados, para tirar en combate.
           </p>
         </div>
         {!adding && (

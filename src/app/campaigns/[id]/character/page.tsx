@@ -312,11 +312,12 @@ export default async function CharacterSheetPage({
                     {a.uses > 1 && <span className="ml-1.5 text-xs text-gothic-on-surface-variant">×{a.uses}</span>}
                   </span>
                   <span className="text-[10px] uppercase tracking-widest text-gothic-on-surface-variant">
-                    {ECONOMY_LABEL[a.economyType]} · {a.kind === "ATTACK" ? "ataque" : "curación"}
+                    {ECONOMY_LABEL[a.economyType]} · {a.kind === "ATTACK" ? "ataque" : a.kind === "SAVE" ? `salvación de ${a.saveAbility ?? "?"}` : "curación"}
                   </span>
                 </span>
                 <span className="text-right font-gothic-data text-gothic-on-surface">
                   {a.kind === "ATTACK" && a.attackBonus !== null && <>{signed(a.attackBonus)} · </>}
+                  {a.kind === "SAVE" && a.saveDc !== null && <>CD {a.saveDc} · </>}
                   {a.formula}
                   {a.damageType && <span className="ml-1 text-xs text-gothic-on-surface-variant">{a.damageType}</span>}
                 </span>

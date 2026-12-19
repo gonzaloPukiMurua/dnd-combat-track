@@ -23,6 +23,8 @@ export type TemplateActionInput = {
   damageType?: string | null;
   uses?: number | null;
   economyType?: string; // narrowed to ActionEconomy by validate()
+  saveDc?: number | null; // SAVE only (C4)
+  saveAbility?: string | null; // SAVE only (C4)
 };
 
 export type TemplateActionResult = { ok: boolean; error?: string };
@@ -35,14 +37,16 @@ type ValidatedAction = {
   damageType: string | null;
   uses: number;
   economyType: ActionEconomy;
+  saveDc: number | null;
+  saveAbility: string | null;
 };
 
 function validate(input: TemplateActionInput): { data: ValidatedAction } | { error: string } {
   const name = input.name?.trim();
   if (!name) return { error: "El nombre es obligatorio" };
 
-  if (input.kind !== "ATTACK" && input.kind !== "HEAL") {
-    return { error: "El tipo de acción debe ser ATTACK o HEAL" };
+  if (input.kind !== "ATTACK" && input.kind !== "HEAL" && input.kind !== "SAVE") {
+    return { error: "El tipo de acción debe ser ATTACK, HEAL o SAVE" };
   }
   const kind = input.kind as ActionKind;
 
@@ -68,6 +72,18 @@ function validate(input: TemplateActionInput): { data: ValidatedAction } | { err
     attackBonus = input.attackBonus;
   }
 
+  // saveDc / saveAbility: required for SAVE, forced null otherwise (C4).
+  let saveDc: number | null = null;
+  let saveAbility: string | null = null;
+  if (kind === "SAVE") {
+    if (input.saveDc == null || !Number.isInteger(input.saveDc) || input.saveDc < 1 || input.saveDc > 30) {
+      return { error: "La CD es obligatoria y debe ser un entero entre 1 y 30" };
+    }
+    saveDc = input.saveDc;
+    saveAbility = input.saveAbility?.trim() || null;
+    if (!saveAbility) return { error: "La característica de la salvación es obligatoria" };
+  }
+
   // uses: whole number >= 1, default 1 (§7b — multiattack).
   const uses = input.uses == null ? 1 : input.uses;
   if (!Number.isInteger(uses) || uses < 1) {
@@ -87,7 +103,7 @@ function validate(input: TemplateActionInput): { data: ValidatedAction } | { err
 
   const damageType = input.damageType?.trim() || null;
 
-  return { data: { name, kind, attackBonus, formula, damageType, uses, economyType } };
+  return { data: { name, kind, attackBonus, formula, damageType, uses, economyType, saveDc, saveAbility } };
 }
 
 function isDuplicateName(err: unknown): boolean {

@@ -112,6 +112,20 @@ export function useGuidedAction(
         text: `d20${bonusStr}=${attackRoll.total} vs CA ${acTargetTotal} → ${hit ? "Impacta" : "Falla"}`,
         hit,
       });
+    } else if (selectedAction.kind === "SAVE") {
+      // C4 (D-16): sin tirada de ataque — el objetivo tira su salvación en la
+      // mesa; se tira el daño y el DM aplica el total o la mitad (o nada) con
+      // el mismo botón Daño, corrigiendo el número si hace falta.
+      const dc = selectedAction.saveDc ?? "?";
+      const ability = selectedAction.saveAbility ?? "salvación";
+      const damageRoll = rollFormula(selectedAction.formula);
+      amountTotal = damageRoll.total;
+      noteBody =
+        `Lanza ${selectedAction.name}: CD ${dc} de ${ability}. ` +
+        `Daño: ${selectedAction.formula}=${damageRoll.total}`;
+      setRollInfo({
+        text: `CD ${dc} de ${ability} · ${selectedAction.formula}=${damageRoll.total} (mitad: ${Math.floor(damageRoll.total / 2)})`,
+      });
     } else {
       const healRoll = rollFormula(selectedAction.formula);
       amountTotal = healRoll.total;

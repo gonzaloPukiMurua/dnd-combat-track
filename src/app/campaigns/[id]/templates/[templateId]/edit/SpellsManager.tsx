@@ -4,19 +4,24 @@ import { useState, useTransition } from "react";
 import { assignSpell, unassignSpell } from "@/lib/actions/characterSpells";
 import { groupSpellsByLevel } from "@/domain/catalog/spells";
 import { CLASS_LABELS, type CharacterClass } from "@/domain/character/progression";
+import type { SpellForAction, Spellcasting } from "@/domain/catalog/spellActions";
+import { SpellActionForm } from "./SpellActionForm";
 
 // Fase C, tramo C2 — el DM asigna y quita hechizos del catálogo a un personaje.
 // Por defecto se ofrecen los de su clase; se puede ampliar a todas las clases.
 
 type Option = { id: string; name: string; level: number; school: string; classes: string[]; verified: boolean };
-type Assigned = { id: string; name: string; level: number; school: string; verified: boolean };
+// C4: los campos de SpellForAction arman la acción de combate; actionNames son las ya creadas.
+type Assigned = SpellForAction & { id: string; school: string; verified: boolean; actionNames: string[] };
+type CasterInfo = { characterLevel: number; spellcasting: Spellcasting | null };
 
 const labelClass = "text-xs font-medium uppercase tracking-widest text-gothic-on-surface-variant";
 const inputClass =
   "w-full rounded-gothic-sm bg-gothic-surface-low px-3 py-2 text-sm text-gothic-on-surface ring-1 ring-gothic-outline-variant outline-none focus:ring-gothic-primary";
 
-function AssignedRow({ templateId, spell }: { templateId: string; spell: Assigned }) {
+function AssignedRow({ templateId, spell, caster }: { templateId: string; spell: Assigned; caster: CasterInfo }) {
   const [msg, setMsg] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
   const [isPending, startTransition] = useTransition();
   function remove() {
     setMsg(null);
@@ -26,15 +31,29 @@ function AssignedRow({ templateId, spell }: { templateId: string; spell: Assigne
     });
   }
   return (
-    <li className="flex items-center justify-between gap-2 rounded-gothic-sm bg-gothic-surface px-3 py-2 ring-1 ring-gothic-outline-variant">
+    <li className="rounded-gothic-sm bg-gothic-surface px-3 py-2 ring-1 ring-gothic-outline-variant">
+     <div className="flex items-center justify-between gap-2">
       <span className="flex flex-col">
         <span className="text-sm text-gothic-on-surface">
           {spell.name}
           {!spell.verified && <span className="ml-2 text-[10px] uppercase tracking-wide text-gothic-brass-bright">sin verificar</span>}
         </span>
         <span className="text-[10px] uppercase tracking-widest text-gothic-on-surface-variant">{spell.school}</span>
+        {spell.actionNames.length > 0 && (
+          <span className="text-xs text-gothic-success-text">En combate: {spell.actionNames.join(", ")}</span>
+        )}
         {msg && <span className="text-xs text-gothic-danger-bright">{msg}</span>}
       </span>
+      <span className="flex shrink-0 gap-2">
+      {spell.damage && !creating && (
+        <button
+          type="button"
+          onClick={() => setCreating(true)}
+          className="h-9 shrink-0 px-3 rounded-gothic-sm ring-1 ring-gothic-outline-variant text-xs text-gothic-on-surface-variant hover:text-gothic-primary"
+        >
+          Crear acción
+        </button>
+      )}
       <button
         type="button"
         onClick={remove}
@@ -43,6 +62,17 @@ function AssignedRow({ templateId, spell }: { templateId: string; spell: Assigne
       >
         Quitar
       </button>
+      </span>
+     </div>
+      {creating && (
+        <SpellActionForm
+          templateId={templateId}
+          spell={spell}
+          characterLevel={caster.characterLevel}
+          spellcasting={caster.spellcasting}
+          onDone={() => setCreating(false)}
+        />
+      )}
     </li>
   );
 }
@@ -52,11 +82,13 @@ export function SpellsManager({
   characterClass,
   assigned,
   options,
+  caster,
 }: {
   templateId: string;
   characterClass: CharacterClass | null;
   assigned: Assigned[];
   options: Option[];
+  caster: CasterInfo;
 }) {
   const [onlyClass, setOnlyClass] = useState(characterClass !== null);
   const [level, setLevel] = useState("");
@@ -90,6 +122,7 @@ export function SpellsManager({
         <h2 className="font-gothic-headline text-lg text-gothic-primary">Hechizos</h2>
         <p className="text-xs text-gothic-on-surface-variant">
           Del catálogo de la campaña. El jugador los ve en su ficha con su CD y bono de ataque de conjuro.
+          Los que hacen daño o curan pueden tener su acción de combate («Crear acción»).
         </p>
       </div>
 
@@ -101,7 +134,7 @@ export function SpellsManager({
             <div key={g.level} className="space-y-1.5">
               <p className={labelClass}>{g.label}</p>
               <ul className="space-y-1.5">
-                {g.spells.map((s) => <AssignedRow key={s.id} templateId={templateId} spell={s} />)}
+                {g.spells.map((s) => <AssignedRow key={s.id} templateId={templateId} spell={s} caster={caster} />)}
               </ul>
             </div>
           ))}
