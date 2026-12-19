@@ -109,6 +109,8 @@ model Campaign {
   spells             Spell[]
   weapons            Weapon[]
   armors             Armor[]
+  // Fase B — aventuras de la campaña.
+  adventures         Adventure[]
 
   @@index([ownerId])
 }
@@ -313,8 +315,11 @@ model CharacterTemplate {
   traits       CharacterTrait[]
   spells       CharacterSpell[] // fase C, tramo C2
   weapons      CharacterWeapon[] // fase C, tramo C3
-  armor        Armor?              @relation("TemplateArmor", fields: [armorId], references: [id], onDelete: SetNull)
-  shield       Armor?              @relation("TemplateShield", fields: [shieldId], references: [id], onDelete: SetNull)
+  blockEnemies AdventureBlockEnemy[] // fase B: enemigo en bloques de combate
+  presences    AdventurePresence[] // fase B
+  attempts     AdventureAttempt[] // fase B
+  armor        Armor?                @relation("TemplateArmor", fields: [armorId], references: [id], onDelete: SetNull)
+  shield       Armor?                @relation("TemplateShield", fields: [shieldId], references: [id], onDelete: SetNull)
 
   @@index([campaignId])
   @@index([ownerId])
@@ -394,6 +399,7 @@ model MonsterTemplate {
 
   participants CombatParticipant[]
   actions      TemplateAction[]
+  blockEnemies AdventureBlockEnemy[] // fase B
 }
 
 // A saved attack/heal formula belonging to exactly one of CharacterTemplate or
@@ -442,9 +448,10 @@ model Combat {
   isPublic         Boolean      @default(false)
   createdAt        DateTime     @default(now())
 
-  campaign     Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  participants CombatParticipant[]
-  logs         CombatLog[]
+  campaign        Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  participants    CombatParticipant[]
+  logs            CombatLog[]
+  adventureVisits AdventureVisit[] // fase B, tramo B5: el bloque de combate que lo creó
 
   // Supports the "one SETUP/ACTIVE combat per campaign" rule, enforced at the
   // application level (lib/actions/combat.ts, not yet updated in this pass).
@@ -571,4 +578,178 @@ model GroupMember {
 
   @@unique([groupId, templateId])
   @@index([campaignId])
+}
+
+// ─── Fase B — Aventuras (docs/rework/fase-b-plan.md §3) ─────────────────────
+
+enum AdventureStatus {
+  DRAFT // borrador: el DM la arma
+  PENDING // esperando jugadores (B2)
+  ACTIVE // en juego
+  FINISHED
+}
+
+enum BlockKind {
+  CHECKS // pruebas de habilidad o salvación (sin pruebas = narración, §4.6)
+  DEDUCTION // deducción y lógica
+  COMBAT
+}
+
+enum CheckKind {
+  SKILL
+  SAVE
+}
+
+enum AttemptKind {
+  CHECK
+  DEDUCTION
+  FATIGUE // salvación de CON por fatiga (H15)
+}
+
+model Adventure {
+  id             String          @id @default(uuid())
+  campaignId     String
+  title          String
+  summary        String?
+  status         AdventureStatus @default(DRAFT)
+  startBlockId   String?         @unique
+  currentBlockId String?         @unique
+  activatedAt    DateTime?
+  finishedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  campaign     Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  startBlock   AdventureBlock?     @relation("AdventureStart", fields: [startBlockId], references: [id], onDelete: SetNull)
+  currentBlock AdventureBlock?     @relation("AdventureCurrent", fields: [currentBlockId], references: [id], onDelete: SetNull)
+  blocks       AdventureBlock[]    @relation("AdventureBlocks")
+  presences    AdventurePresence[]
+  visits       AdventureVisit[]
+  attempts     AdventureAttempt[]
+
+  @@index([campaignId, status])
+}
+
+model AdventureBlock {
+  id             String    @id @default(uuid())
+  adventureId    String
+  title          String
+  kind           BlockKind
+  order          Int       @default(0)
+  scene          String    @default("") // escenario y sucesos
+  clues          String? // una pista por línea (§4.9)
+  consequences   String?
+  rewards        String?
+  expectedAnswer String? // solo deducción; nunca llega al jugador
+  createdAt      DateTime  @default(now())
+
+  adventure Adventure             @relation("AdventureBlocks", fields: [adventureId], references: [id], onDelete: Cascade)
+  startOf   Adventure?            @relation("AdventureStart")
+  currentOf Adventure?            @relation("AdventureCurrent")
+  nextLinks AdventureBlockLink[]  @relation("LinkFrom")
+  prevLinks AdventureBlockLink[]  @relation("LinkTo")
+  checks    AdventureCheck[]
+  enemies   AdventureBlockEnemy[]
+  visits    AdventureVisit[]
+
+  @@index([adventureId])
+}
+
+// Siguientes de un bloque (D-19): el DM elige a cuál ir.
+model AdventureBlockLink {
+  id     String @id @default(uuid())
+  fromId String
+  toId   String
+
+  from AdventureBlock @relation("LinkFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to   AdventureBlock @relation("LinkTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId])
+  @@index([toId])
+}
+
+model AdventureCheck {
+  id      String    @id @default(uuid())
+  blockId String
+  kind    CheckKind
+  skill   String? // SKILL: nombre de la habilidad (domain/character/rules SKILLS)
+  ability String? // SAVE: str | dex | con | int | wis | cha
+  dc      Int
+  order   Int       @default(0)
+
+  block    AdventureBlock     @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  attempts AdventureAttempt[]
+
+  @@index([blockId])
+}
+
+// Enemigo del bloque de combate: un monstruo global o un NPC/monstruo de la campaña.
+model AdventureBlockEnemy {
+  id                String  @id @default(uuid())
+  blockId           String
+  monsterTemplateId String?
+  templateId        String?
+  quantity          Int     @default(1)
+  optional          Boolean @default(false)
+
+  block           AdventureBlock     @relation(fields: [blockId], references: [id], onDelete: Cascade)
+  monsterTemplate MonsterTemplate?   @relation(fields: [monsterTemplateId], references: [id], onDelete: Cascade)
+  template        CharacterTemplate? @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([blockId])
+}
+
+// "Estoy presente" (H11, tramo B2).
+model AdventurePresence {
+  id          String   @id @default(uuid())
+  adventureId String
+  templateId  String
+  createdAt   DateTime @default(now())
+
+  adventure Adventure         @relation(fields: [adventureId], references: [id], onDelete: Cascade)
+  template  CharacterTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@unique([adventureId, templateId])
+}
+
+// Historial de bloques recorridos (H12, tramo B3) y enlace al combate (D-18, tramo B5).
+model AdventureVisit {
+  id            String   @id @default(uuid())
+  adventureId   String
+  blockId       String
+  order         Int
+  combatId      String?
+  revealedClues Int      @default(0) // pistas reveladas al jugador (§4.9, tramo B4)
+  enteredAt     DateTime @default(now())
+
+  adventure Adventure          @relation(fields: [adventureId], references: [id], onDelete: Cascade)
+  block     AdventureBlock     @relation(fields: [blockId], references: [id], onDelete: NoAction) // §4.5: un bloque recorrido no se borra suelto
+  combat    Combat?            @relation(fields: [combatId], references: [id], onDelete: SetNull)
+  attempts  AdventureAttempt[]
+
+  @@unique([adventureId, order])
+}
+
+// Intentos de pruebas, deducción y fatiga (H13, H15, tramo B4).
+model AdventureAttempt {
+  id          String      @id @default(uuid())
+  adventureId String
+  visitId     String?
+  checkId     String?
+  templateId  String
+  kind        AttemptKind
+  roll        Int? // d20 físico (D-14)
+  bonus       Int?
+  total       Int?
+  dc          Int?
+  success     Boolean
+  note        String?
+  createdAt   DateTime    @default(now())
+
+  adventure Adventure         @relation(fields: [adventureId], references: [id], onDelete: Cascade)
+  visit     AdventureVisit?   @relation(fields: [visitId], references: [id], onDelete: Cascade)
+  check     AdventureCheck?   @relation(fields: [checkId], references: [id], onDelete: SetNull)
+  template  CharacterTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([adventureId])
 }

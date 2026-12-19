@@ -2,6 +2,8 @@
 
 > **Estado: alcance acordado en conversación (2026-11-23). Cada fase necesita aprobación explícita antes de empezar a programarla.**
 > **Fase A: alcance aprobado (2026-11-23).** Plan e inventario en [`fase-a-plan.md`](./fase-a-plan.md).
+> **Fase C: publicada (C1–C5, 2026-12-14 a 2026-12-19).** Plan en [`fase-c-plan.md`](./fase-c-plan.md).
+> **Fase B: alcance aprobado (2026-12-19).** Plan en [`fase-b-plan.md`](./fase-b-plan.md).
 > Si al trabajar aparece una diferencia con este documento, se conversa y se negocia; el cambio que se acuerde se anota acá (§8) antes de implementarlo.
 > Reemplaza el contenido de las fases P3, P4 y P5 de [`README.md`](./README.md); P0–P2 siguen cerradas.
 > Documentos relacionados: [`registro.md`](./registro.md) · [`p2-reglas-personaje.md`](./p2-reglas-personaje.md) · [`catalogo-recursos-clase.md`](./catalogo-recursos-clase.md).
