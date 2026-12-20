@@ -7,6 +7,7 @@ import {
 } from "@/domain/adventure/structure";
 import { AdventureHeaderForm, NewBlockForm } from "../AdventureForms";
 import { BlockEditor, type EnemyOption } from "../BlockEditor";
+import { StatusControls } from "../PlayControls";
 
 // Fase B, tramo B1 (H8–H10) — editor de una aventura: título y resumen, avisos
 // del recorrido, bloques con sus pruebas, enemigos y siguientes.
@@ -64,6 +65,19 @@ export default async function AdventureEditorPage({ params }: { params: Promise<
         </div>
         {!editable && <p className="text-sm text-gothic-on-surface-variant">La aventura está terminada: se puede ver, no editar.</p>}
       </div>
+
+      {/* B2 — publicar desde el borrador; pendiente o activa se maneja desde "En juego". */}
+      {adventure.status === "DRAFT" && (
+        <StatusControls campaignId={campaignId} adventureId={adventure.id} status="DRAFT" canPublish={warnings.length === 0} />
+      )}
+      {(adventure.status === "PENDING" || adventure.status === "ACTIVE") && (
+        <Link
+          href={`/campaigns/${campaignId}/aventuras/${adventure.id}/juego`}
+          className="self-start rounded-gothic-sm bg-gothic-primary px-4 py-2 text-sm font-semibold text-gothic-on-primary transition-colors hover:bg-gothic-brass-bright"
+        >
+          {adventure.status === "ACTIVE" ? "Conducir la aventura →" : "Presentes y activar →"}
+        </Link>
+      )}
 
       <AdventureHeaderForm
         campaignId={campaignId}

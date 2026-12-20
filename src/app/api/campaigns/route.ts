@@ -66,7 +66,8 @@ export async function GET() {
   const dmCampaignIds = memberships.filter((m) => m.role === "DM").map((m) => m.campaignId);
   // A5 / H1 y H6 — datos del panel: el usuario, su personaje en cada campaña
   // donde juega y la cantidad de jugadores de cada campaña que dirige.
-  const [user, activeCombats, ownCharacters, playerCounts] = await Promise.all([
+  // Fase B2 (H6): la aventura pendiente o activa de cada campaña (título y estado).
+  const [user, activeCombats, ownCharacters, playerCounts, adventuresInPlay] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } }),
     prisma.combat.findMany({
       where: { campaignId: { in: campaignIds }, status: { in: ["SETUP", "ACTIVE"] } },
@@ -82,6 +83,10 @@ export async function GET() {
       where: { campaignId: { in: dmCampaignIds }, role: "PLAYER" },
       _count: { _all: true },
     }),
+    prisma.adventure.findMany({
+      where:  { campaignId: { in: campaignIds }, status: { in: ["PENDING", "ACTIVE"] } },
+      select: { campaignId: true, title: true, status: true },
+    }),
   ]);
   const campaignsWithActiveCombat = new Set(activeCombats.map((c) => c.campaignId));
   const characterByCampaign = new Map<string, { name: string; level: number }>();
@@ -89,6 +94,7 @@ export async function GET() {
     if (!characterByCampaign.has(c.campaignId)) characterByCampaign.set(c.campaignId, { name: c.name, level: c.level });
   }
   const playersByCampaign = new Map(playerCounts.map((p) => [p.campaignId, p._count._all]));
+  const adventureByCampaign = new Map(adventuresInPlay.map((a) => [a.campaignId, { title: a.title, status: a.status }]));
 
   const campaigns = memberships.map((m) => ({
     id: m.campaign.id,
@@ -100,6 +106,7 @@ export async function GET() {
     createdAt: m.campaign.createdAt,
     character: m.role === "PLAYER" ? characterByCampaign.get(m.campaignId) ?? null : null,
     playerCount: m.role === "DM" ? playersByCampaign.get(m.campaignId) ?? 0 : null,
+    adventure: adventureByCampaign.get(m.campaignId) ?? null,
   }));
 
   return NextResponse.json({ user, campaigns });

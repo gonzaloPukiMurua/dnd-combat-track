@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getActiveCombatForCampaign, getPreviousCombatsForCampaign } from "@/lib/actions/queries/combat";
+import { getAdventureInPlay } from "@/lib/actions/queries/adventures";
 
 // ─── C5 — Campaign hub ──────────────────────────────────────────────────────
 // Active combat + combat history for the campaign. Membership is required
@@ -19,6 +20,9 @@ import { getActiveCombatForCampaign, getPreviousCombatsForCampaign } from "@/lib
 // No "estamina"/"condición" fields — neither exists on CharacterTemplate
 // outside of live combat, so nothing was added for them (see spec §8
 // bitácora for the reasoning).
+//
+// Fase B2: currentAdventure — la aventura pendiente o activa (id, título y
+// estado, nada más), para la tarjeta "Aventura del día" de DM y jugadores.
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await auth();
   const userId = session?.user?.id;
@@ -36,9 +40,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const isDM = membership.role === "DM";
 
-  const [activeCombat, previousCombats, members, partyTemplates, ownCharacter] = await Promise.all([
+  const [activeCombat, previousCombats, currentAdventure, members, partyTemplates, ownCharacter] = await Promise.all([
     getActiveCombatForCampaign(campaignId),
     getPreviousCombatsForCampaign(campaignId),
+    getAdventureInPlay(campaignId),
     isDM
       ? prisma.campaignMember.findMany({
           where:   { campaignId },
@@ -82,6 +87,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     role: membership.role,
     activeCombat,
     previousCombats,
+    currentAdventure,
     ...(members ? { members } : {}),
     ...(partyStatus ? { partyStatus } : {}),
     ...(isDM ? {} : { ownCharacter }),
