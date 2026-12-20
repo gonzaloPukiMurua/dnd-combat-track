@@ -6,10 +6,10 @@ import {
   requireCampaignDmAction, requireCampaignMembership, requireTemplateOwner, UnauthorizedError,
 } from "@/lib/auth/action-guards";
 import { adventureWarnings } from "@/domain/adventure/structure";
-import { activateError, canMarkPresence, finishError, publishError, unpublishError } from "@/domain/adventure/flow";
+import { activateError, advanceError, canMarkPresence, finishError, publishError, unpublishError } from "@/domain/adventure/flow";
 
-// Fase B, tramo B2 (H11, H2) — la aventura sale del borrador y se juega:
-// publicar, volver a borrador, activar, terminar y "Estoy presente".
+// Fase B, tramos B2 (H11, H2) y B3 (H12) — la aventura sale del borrador y se
+// juega: publicar, volver a borrador, activar, avanzar, terminar y "Estoy presente".
 // Contrato { ok, error }, como adventures.ts. Los cambios de estado son
 // updateMany condicionados al estado de origen: si dos pestañas tocan a la vez,
 // la segunda no pisa a la primera.
@@ -32,7 +32,7 @@ async function unauthorizedToResult(run: () => Promise<unknown>): Promise<Result
 async function dmAdventure(adventureId: string) {
   const adv = await prisma.adventure.findUnique({
     where:  { id: adventureId },
-    select: { id: true, campaignId: true, status: true, startBlockId: true },
+    select: { id: true, campaignId: true, status: true, startBlockId: true, currentBlockId: true },
   });
   if (!adv) return { ok: false, error: "Aventura no encontrada" } as const;
   const denied = await unauthorizedToResult(() => requireCampaignDmAction(adv.campaignId));
@@ -126,8 +126,37 @@ export async function activateAdventure(adventureId: string): Promise<Result> {
 }
 
 /**
- * Activa → terminada. Adelantado de B3 para que una aventura activada no quede
- * trabada mientras no exista "conducir"; B3 suma el resumen al terminar.
+ * B3 (H12) — pasa del bloque actual a uno de sus siguientes, elegido por el DM,
+ * y suma la visita al historial. Volver a un bloque ya recorrido es una visita
+ * nueva: sus pistas reveladas empiezan de cero.
+ */
+export async function advanceAdventure(adventureId: string, toBlockId: string): Promise<Result> {
+  const adv = await dmAdventure(adventureId);
+  if ("ok" in adv) return adv;
+  const fromBlockId = adv.currentBlockId;
+  const links = fromBlockId
+    ? await prisma.adventureBlockLink.findMany({ where: { fromId: fromBlockId }, select: { toId: true } })
+    : [];
+  const error = advanceError({ status: adv.status, currentBlockId: fromBlockId, nextIds: links.map((l) => l.toId), toBlockId });
+  if (error) return { ok: false, error };
+
+  const advanced = await prisma.$transaction(async (tx) => {
+    const r = await tx.adventure.updateMany({
+      where: { id: adventureId, status: "ACTIVE", currentBlockId: fromBlockId },
+      data:  { currentBlockId: toBlockId },
+    });
+    if (r.count === 0) return false;
+    const last = await tx.adventureVisit.findFirst({ where: { adventureId }, orderBy: { order: "desc" }, select: { order: true } });
+    await tx.adventureVisit.create({ data: { adventureId, blockId: toBlockId, order: (last?.order ?? 0) + 1 } });
+    return true;
+  });
+  if (!advanced) return STALE;
+  revalidate(adv.campaignId, adventureId);
+  return { ok: true };
+}
+
+/**
+ * Activa → terminada (B2). El historial queda para verlo en la pantalla de juego.
  */
 export async function finishAdventure(adventureId: string): Promise<Result> {
   const adv = await dmAdventure(adventureId);

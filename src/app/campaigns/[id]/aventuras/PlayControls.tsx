@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { activateAdventure, finishAdventure, publishAdventure, setPresence, unpublishAdventure } from "@/lib/actions/adventurePlay";
+import { activateAdventure, advanceAdventure, finishAdventure, publishAdventure, setPresence, unpublishAdventure } from "@/lib/actions/adventurePlay";
 import type { AdventureStatus } from "@/domain/adventure/structure";
 import { ErrorText, primaryBtn, secondaryBtn } from "./AdventureForms";
 
-// Fase B, tramo B2 — botones de estado (DM) y "Estoy presente" (jugador).
+// Fase B, tramos B2 y B3 — botones de estado y de avance (DM) y "Estoy presente" (jugador).
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -79,6 +79,28 @@ export function StatusControls({
       {status === "DRAFT" && canPublish === false && (
         <p className="text-xs text-gothic-on-surface-variant">Para publicarla, resolvé los avisos del recorrido.</p>
       )}
+      <ErrorText text={error} />
+    </div>
+  );
+}
+
+/** B3 (H12, D-19) — avanzar al siguiente bloque; con varios, el DM elige cuál. */
+export function AdvanceControls({ adventureId, nextBlocks }: { adventureId: string; nextBlocks: { id: string; title: string }[] }) {
+  const { error, isPending, run } = useAction();
+
+  if (nextBlocks.length === 0) {
+    return <p className="text-sm text-gothic-on-surface-variant">Es un final: cuando terminen, usá «Terminar aventura».</p>;
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      {nextBlocks.length > 1 && <p className="text-xs text-gothic-on-surface-variant">Elegí a qué bloque van:</p>}
+      <div className="flex flex-wrap gap-2">
+        {nextBlocks.map((b) => (
+          <button key={b.id} type="button" className={primaryBtn} disabled={isPending} onClick={() => run(() => advanceAdventure(adventureId, b.id))}>
+            {isPending ? "Avanzando…" : `Avanzar a «${b.title}»`}
+          </button>
+        ))}
+      </div>
       <ErrorText text={error} />
     </div>
   );

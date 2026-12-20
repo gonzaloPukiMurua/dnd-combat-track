@@ -58,7 +58,7 @@ export async function getAdventureInPlay(campaignId: string) {
   });
 }
 
-/** Aventura en juego para el DM: presentes, PJ de la campaña y bloque actual completo. */
+/** Aventura en juego para el DM: presentes, PJ de la campaña, bloque actual completo e historial (B3). */
 export async function getAdventureForPlay(adventureId: string) {
   const adventure = await prisma.adventure.findUnique({
     where:   { id: adventureId },
@@ -71,7 +71,10 @@ export async function getAdventureForPlay(adventureId: string) {
           nextLinks: { select: { to: { select: { id: true, title: true } } } },
         },
       },
-      visits: { orderBy: { order: "desc" }, take: 1, select: { revealedClues: true } },
+      visits: {
+        orderBy: { order: "asc" },
+        select:  { id: true, order: true, enteredAt: true, revealedClues: true, block: { select: { title: true, kind: true } } },
+      },
     },
   });
   if (!adventure) return null;
