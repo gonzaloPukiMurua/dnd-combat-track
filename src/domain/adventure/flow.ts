@@ -28,6 +28,23 @@ export function finishError(status: AdventureStatus): string | null {
   return status === "ACTIVE" ? null : "Solo se termina una aventura en juego";
 }
 
+/**
+ * B3 (H12, D-19) — avanzar del bloque actual a uno de sus siguientes, elegido
+ * por el DM. Un bloque sin siguientes es un final: desde ahí solo se termina.
+ */
+export function advanceError(input: {
+  status: AdventureStatus;
+  currentBlockId: string | null;
+  nextIds: string[];
+  toBlockId: string;
+}): string | null {
+  if (input.status !== "ACTIVE") return "Solo se avanza en una aventura en juego";
+  if (!input.currentBlockId) return "La aventura no tiene bloque actual";
+  if (input.nextIds.length === 0) return "Este bloque es un final: terminá la aventura";
+  if (!input.nextIds.includes(input.toBlockId)) return "Ese bloque no sigue al actual";
+  return null;
+}
+
 /** "Estoy presente" vale mientras la aventura espera o está en juego (también para quien llega tarde). */
 export function canMarkPresence(status: AdventureStatus): boolean {
   return status === "PENDING" || status === "ACTIVE";

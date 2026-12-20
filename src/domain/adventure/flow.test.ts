@@ -24,6 +24,16 @@ test("unpublish, activate y finish: cada uno desde su estado", () => {
   assert.notEqual(f.finishError("PENDING"), null);
 });
 
+test("advanceError: solo en juego, hacia un siguiente del bloque actual", () => {
+  const base = { status: "ACTIVE" as const, currentBlockId: "a", nextIds: ["b", "c"], toBlockId: "c" };
+  assert.equal(f.advanceError(base), null);
+  assert.match(f.advanceError({ ...base, status: "PENDING" })!, /en juego/);
+  assert.match(f.advanceError({ ...base, currentBlockId: null })!, /bloque actual/);
+  assert.match(f.advanceError({ ...base, nextIds: [] })!, /final/);
+  assert.match(f.advanceError({ ...base, toBlockId: "z" })!, /no sigue/);
+  assert.match(f.advanceError({ ...base, toBlockId: "a" })!, /no sigue/);
+});
+
 test("canMarkPresence: pendiente o en juego", () => {
   assert.equal(f.canMarkPresence("PENDING"), true);
   assert.equal(f.canMarkPresence("ACTIVE"), true);

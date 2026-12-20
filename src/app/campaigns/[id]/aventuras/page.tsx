@@ -45,7 +45,7 @@ export default async function AdventuresPage({ params }: { params: Promise<{ id:
                 {list.map((a) => (
                   <li key={a.id}>
                     <Link
-                      href={`/campaigns/${campaignId}/aventuras/${a.id}${a.status === "PENDING" || a.status === "ACTIVE" ? "/juego" : ""}`}
+                      href={`/campaigns/${campaignId}/aventuras/${a.id}${a.status === "DRAFT" ? "" : "/juego"}`}
                       className="flex items-center justify-between gap-3 rounded-gothic-sm bg-gothic-surface-low px-4 py-3 ring-1 ring-gothic-outline-variant transition-colors hover:bg-gothic-surface-high"
                     >
                       <span className="flex flex-col">
