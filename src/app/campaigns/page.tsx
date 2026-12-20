@@ -14,6 +14,8 @@ type CampaignListItem = {
   // A5 — personaje propio (campañas donde juega) y cantidad de jugadores (donde dirige).
   character: { name: string; level: number } | null;
   playerCount: number | null;
+  // Fase B2 (H6) — aventura pendiente o activa.
+  adventure: { title: string; status: "PENDING" | "ACTIVE" } | null;
 };
 
 type CampaignsData = { user: { name: string; email: string } | null; campaigns: CampaignListItem[] };
@@ -76,6 +78,15 @@ function CampaignCard({ campaign }: { campaign: CampaignListItem }) {
       {campaign.role === "DM" && campaign.playerCount !== null && (
         <p className="text-xs uppercase tracking-wide text-gothic-on-surface-variant">
           {campaign.playerCount === 1 ? "1 jugador" : `${campaign.playerCount} jugadores`}
+        </p>
+      )}
+
+      {campaign.adventure && (
+        <p className="text-sm text-gothic-on-surface">
+          <span className="text-xs uppercase tracking-wide text-gothic-primary">
+            {campaign.adventure.status === "ACTIVE" ? "Aventura en juego" : "Aventura por empezar"}
+          </span>{" "}
+          {campaign.adventure.title}
         </p>
       )}
 

@@ -24,6 +24,7 @@ type HubData = {
   role: "DM" | "PLAYER";
   activeCombat: ActiveCombat | null;
   previousCombats: CombatSummary[];
+  currentAdventure: { id: string; title: string; status: "PENDING" | "ACTIVE" } | null;
   partyStatus?: { playerCount: number; averageHpPercent: number | null };
   ownCharacter?: { id: string; name: string; level: number; maxHp: number; currentHp: number | null; baseAc: number } | null;
 };
@@ -153,6 +154,37 @@ function ActiveCombatCard({ combat, role }: { combat: ActiveCombat; role: "DM" |
   );
 }
 
+// Fase B2 (H2, H11) — la aventura pendiente o activa. El jugador va a su vista
+// (bloque actual y "Estoy presente"); el DM, a la pantalla para conducirla.
+function AdventureCard({ campaignId, adventure, role }: {
+  campaignId: string;
+  adventure: NonNullable<HubData["currentAdventure"]>;
+  role: "DM" | "PLAYER";
+}) {
+  const pending = adventure.status === "PENDING";
+  const href = role === "DM" ? `/campaigns/${campaignId}/aventuras/${adventure.id}/juego` : `/campaigns/${campaignId}/aventura`;
+  const cta = role === "DM" ? (pending ? "Ver presentes y activar" : "Conducir la aventura") : pending ? "Marcar que estoy presente" : "Ver la aventura";
+  return (
+    <section className="flex flex-col gap-3 rounded-gothic-sm bg-gothic-surface p-4 ring-1 ring-gothic-primary">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col">
+          <span className="text-[10px] uppercase tracking-widest text-gothic-primary">Aventura del día</span>
+          <h2 className="font-gothic-headline text-lg text-gothic-on-surface">{adventure.title}</h2>
+        </div>
+        <span className="shrink-0 rounded-gothic-sm bg-gothic-surface-high px-2 py-0.5 text-[10px] uppercase tracking-widest text-gothic-on-surface-variant">
+          {pending ? "Por empezar" : "En juego"}
+        </span>
+      </div>
+      <Link
+        href={href}
+        className="flex h-11 w-full items-center justify-center rounded-gothic-sm bg-gothic-primary font-gothic-body text-sm font-semibold text-gothic-on-primary transition-all hover:bg-gothic-brass-bright active:scale-[0.98]"
+      >
+        {cta}
+      </Link>
+    </section>
+  );
+}
+
 function PreviousCombats({ combats }: { combats: CombatSummary[] }) {
   return (
     <section className="flex flex-col gap-3">
@@ -266,6 +298,10 @@ export default async function CampaignHubPage({ params }: { params: Promise<{ id
       </div>
 
       <StatusBlock data={data} />
+
+      {data.currentAdventure && (
+        <AdventureCard campaignId={data.campaign.id} adventure={data.currentAdventure} role={data.role} />
+      )}
 
       {/* S2-4 — invite code on the hub (DM only), not just the D5 post-creation
           screen. Same DM gate as DmQuickAccess below. */}
