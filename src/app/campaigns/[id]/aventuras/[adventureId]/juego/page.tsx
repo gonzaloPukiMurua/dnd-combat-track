@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCampaignDm } from "@/lib/auth/guards";
-import { getAdventureForPlay } from "@/lib/actions/queries/adventures";
+import { getAdventureForPlay, getRollCandidates } from "@/lib/actions/queries/adventures";
 import { BLOCK_KIND_LABELS, parseClues, STATUS_LABELS } from "@/domain/adventure/structure";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
+import { rollSummary } from "@/domain/adventure/rolls";
 import { AdvanceControls, StatusControls } from "../../PlayControls";
+import { CheckRollForm, ClueControls, DeductionForm, FatigueForm, type CheckOption } from "../../RollControls";
 
 // Fase B, tramo B2 (H11, H12 en parte) — la aventura en juego para el DM:
 // estado, presentes (se actualiza sola cada ~10 s) y el bloque actual completo.
-// B3: avanzar al siguiente e historial de bloques recorridos. B4 suma las
-// tiradas; B5 el combate.
+// B3: avanzar al siguiente e historial de bloques recorridos. B4: tiradas de
+// las pruebas, deducción, pistas y fatiga, con sus intentos en el historial.
+// B5 suma el combate.
 
 const ABILITY_LABELS: Record<string, string> = {
   str: "Fuerza", dex: "Destreza", con: "Constitución", int: "Inteligencia", wis: "Sabiduría", cha: "Carisma",
@@ -17,6 +20,25 @@ const ABILITY_LABELS: Record<string, string> = {
 
 const card = "flex flex-col gap-2 rounded-gothic-sm bg-gothic-surface-low p-4 ring-1 ring-gothic-outline-variant";
 const heading = "text-xs uppercase tracking-widest text-gothic-on-surface-variant";
+
+function checkLabel(c: { kind: string; skill: string | null; ability: string | null }): string {
+  return c.kind === "SKILL" ? c.skill ?? "Prueba" : `Salvación de ${ABILITY_LABELS[c.ability ?? ""] ?? c.ability}`;
+}
+
+type AttemptRow = {
+  id: string; kind: "CHECK" | "DEDUCTION" | "FATIGUE"; roll: number | null; bonus: number | null; total: number | null; dc: number | null;
+  success: boolean; note: string | null; template: { name: string }; check: { kind: string; skill: string | null; ability: string | null } | null;
+};
+
+/** Una línea del historial por intento (B4). */
+function attemptText(a: AttemptRow): string {
+  if (a.kind === "DEDUCTION") {
+    return `Deducción · ${a.template.name}: ${a.success ? "correcta" : "incorrecta"}${a.note ? ` («${a.note}»)` : ""}`;
+  }
+  const what = a.kind === "FATIGUE" ? "Fatiga (CON)" : a.check ? checkLabel(a.check) : "Prueba (borrada)";
+  const result = a.kind === "FATIGUE" ? (a.success ? "supera" : `falla · ${a.note ?? "sube el agotamiento"}`) : a.success ? "supera" : "no supera";
+  return `${what} · ${a.template.name}: ${rollSummary(a)} · ${result}`;
+}
 
 function TextBlock({ label, text }: { label: string; text: string | null }) {
   if (!text?.trim()) return null;
@@ -41,6 +63,9 @@ export default async function AdventurePlayPage({ params }: { params: Promise<{ 
   const block = adventure.status === "ACTIVE" ? adventure.currentBlock : null;
   const clues = block ? parseClues(block.clues) : [];
   const revealed = adventure.visits.at(-1)?.revealedClues ?? 0;
+  const presentList = [...presentIds];
+  const candidates = adventure.status === "ACTIVE" ? await getRollCandidates(campaignId) : [];
+  const checkOptions: CheckOption[] = (block?.checks ?? []).map((c) => ({ id: c.id, label: checkLabel(c), dc: c.dc, kind: c.kind, skill: c.skill, ability: c.ability }));
   const timeFormat = new Intl.DateTimeFormat("es-AR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" });
 
   return (
@@ -109,6 +134,7 @@ export default async function AdventurePlayPage({ params }: { params: Promise<{ 
                   </li>
                 ))}
               </ol>
+              <ClueControls adventureId={adventure.id} revealed={revealed} count={clues.length} />
             </div>
           )}
 
@@ -118,14 +144,20 @@ export default async function AdventurePlayPage({ params }: { params: Promise<{ 
               <ul className="flex flex-col gap-1">
                 {block.checks.map((c) => (
                   <li key={c.id} className="text-sm text-gothic-on-surface">
-                    {c.kind === "SKILL" ? c.skill : `Salvación de ${ABILITY_LABELS[c.ability ?? ""] ?? c.ability}`} · CD {c.dc}
+                    {checkLabel(c)} · CD {c.dc}
                   </li>
                 ))}
               </ul>
+              {candidates.length > 0 && (
+                <CheckRollForm adventureId={adventure.id} checks={checkOptions} candidates={candidates} presentIds={presentList} />
+              )}
             </div>
           )}
 
           {block.kind === "DEDUCTION" && <TextBlock label="Respuesta esperada" text={block.expectedAnswer} />}
+          {block.kind === "DEDUCTION" && candidates.length > 0 && (
+            <DeductionForm adventureId={adventure.id} candidates={candidates} presentIds={presentList} />
+          )}
 
           {block.enemies.length > 0 && (
             <div className="flex flex-col gap-1">
@@ -150,6 +182,13 @@ export default async function AdventurePlayPage({ params }: { params: Promise<{ 
         </section>
       )}
 
+      {adventure.status === "ACTIVE" && candidates.length > 0 && (
+        <section aria-label="Fatiga" className={card}>
+          <span className={heading}>Fatiga</span>
+          <FatigueForm adventureId={adventure.id} candidates={candidates} presentIds={presentList} />
+        </section>
+      )}
+
       {adventure.visits.length > 0 && (
         <section aria-label="Recorrido" className={card}>
           <span className={heading}>Recorrido ({adventure.visits.length} {adventure.visits.length === 1 ? "bloque" : "bloques"})</span>
@@ -161,6 +200,13 @@ export default async function AdventurePlayPage({ params }: { params: Promise<{ 
                   <span className="font-gothic-data text-xs text-gothic-on-surface-variant">{v.order}. {timeFormat.format(v.enteredAt)} · </span>
                   {v.block.title}
                   <span className="text-gothic-on-surface-variant"> · {BLOCK_KIND_LABELS[v.block.kind]}{isCurrent ? " · actual" : ""}</span>
+                  {v.attempts.length > 0 && (
+                    <ul className="mt-1 flex flex-col gap-0.5 border-l border-gothic-outline-variant/60 pl-3">
+                      {v.attempts.map((a) => (
+                        <li key={a.id} className={`text-xs ${a.success ? "text-gothic-on-surface" : "text-gothic-on-surface-variant"}`}>{attemptText(a)}</li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               );
             })}

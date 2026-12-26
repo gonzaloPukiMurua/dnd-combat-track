@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { parseClues } from "@/domain/adventure/structure";
 import { playerBlockView, type PlayerBlockView } from "@/domain/adventure/flow";
+import { buildSheet, type Ability, type SkillName } from "@/domain/character/rules";
 
 // Fase B — lecturas de aventuras para el DM. Sin "use server" (criterio de T16):
 // solo las importan páginas del servidor que ya verificaron que quien mira es DM
@@ -73,7 +74,18 @@ export async function getAdventureForPlay(adventureId: string) {
       },
       visits: {
         orderBy: { order: "asc" },
-        select:  { id: true, order: true, enteredAt: true, revealedClues: true, block: { select: { title: true, kind: true } } },
+        select:  {
+          id: true, order: true, enteredAt: true, revealedClues: true, block: { select: { title: true, kind: true } },
+          // B4: intentos de pruebas, deducciones y fatiga hechos en esa visita.
+          attempts: {
+            orderBy: { createdAt: "asc" },
+            select:  {
+              id: true, kind: true, roll: true, bonus: true, total: true, dc: true, success: true, note: true,
+              template: { select: { name: true } },
+              check:    { select: { kind: true, skill: true, ability: true } },
+            },
+          },
+        },
       },
     },
   });
@@ -136,4 +148,51 @@ export async function getPlayerAdventure(campaignId: string, userId: string): Pr
     block: b ? playerBlockView({ title: b.title, kind: b.kind, scene: b.scene, clues: parseClues(b.clues) }, visit?.revealedClues ?? 0) : null,
     characters: characters.map(({ presences, currentHp, ...c }) => ({ ...c, currentHp: currentHp ?? c.maxHp, present: presences.length > 0 })),
   };
+}
+
+// ─── B4 — quién puede tirar y con qué bono ──────────────────────────────────
+
+export type RollCandidate = {
+  id: string;
+  name: string;
+  exhaustionLevel: number;
+  /** Bonos ya con la penalización por agotamiento (−2 por nivel, fase-b-plan §4.2). */
+  saves: Record<string, number>;
+  skills: Record<string, number>;
+};
+
+/**
+ * Personajes de jugador de la campaña (con dueño) y sus bonos de salvación y
+ * habilidad calculados con buildSheet. La usan la pantalla del DM y las
+ * acciones de B4, para que el bono que se muestra sea el que se guarda.
+ */
+export async function getRollCandidates(campaignId: string, templateIds?: string[]): Promise<RollCandidate[]> {
+  const templates = await prisma.characterTemplate.findMany({
+    where:   { campaignId, type: "PLAYER", ownerId: { not: null }, ...(templateIds ? { id: { in: templateIds } } : {}) },
+    orderBy: { name: "asc" },
+    select:  {
+      id: true, name: true, level: true, exhaustionLevel: true, spellcastingAbility: true,
+      str: true, dex: true, con: true, int: true, wis: true, cha: true,
+      saveProficiencies: true, skillProficiencies: true, skillExpertise: true,
+    },
+  });
+  return templates.map((t) => {
+    const sheet = buildSheet({
+      level: t.level,
+      scores: { str: t.str, dex: t.dex, con: t.con, int: t.int, wis: t.wis, cha: t.cha },
+      saveProficiencies: t.saveProficiencies as Ability[],
+      skillProficiencies: t.skillProficiencies as SkillName[],
+      skillExpertise: t.skillExpertise as SkillName[],
+      spellcastingAbility: (t.spellcastingAbility as Ability | null) ?? null,
+      exhaustionLevel: t.exhaustionLevel,
+    });
+    const penalty = sheet.exhaustion.d20Penalty;
+    return {
+      id: t.id,
+      name: t.name,
+      exhaustionLevel: t.exhaustionLevel,
+      saves: Object.fromEntries(sheet.saves.map((x) => [x.key, x.bonus - penalty])),
+      skills: Object.fromEntries(sheet.skills.map((x) => [x.name, x.bonus - penalty])),
+    };
+  });
 }
