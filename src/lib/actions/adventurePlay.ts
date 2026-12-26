@@ -1,10 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import {
-  requireCampaignDmAction, requireCampaignMembership, requireTemplateOwner, UnauthorizedError,
-} from "@/lib/auth/action-guards";
+import { requireCampaignMembership, requireTemplateOwner } from "@/lib/auth/action-guards";
+import { dmAdventure, revalidateAdventure as revalidate, STALE, unauthorizedToResult, type Result } from "@/lib/actions/internal/adventurePlay";
 import { adventureWarnings } from "@/domain/adventure/structure";
 import { activateError, advanceError, canMarkPresence, finishError, publishError, unpublishError } from "@/domain/adventure/flow";
 
@@ -13,32 +11,6 @@ import { activateError, advanceError, canMarkPresence, finishError, publishError
 // Contrato { ok, error }, como adventures.ts. Los cambios de estado son
 // updateMany condicionados al estado de origen: si dos pestañas tocan a la vez,
 // la segunda no pisa a la primera.
-
-type Result = { ok: true } | { ok: false; error: string };
-
-const STALE: Result = { ok: false, error: "La aventura cambió mientras tanto: recargá la página" };
-
-async function unauthorizedToResult(run: () => Promise<unknown>): Promise<Result | null> {
-  try {
-    await run();
-    return null;
-  } catch (err) {
-    if (err instanceof UnauthorizedError) return { ok: false, error: err.message };
-    throw err;
-  }
-}
-
-/** Aventura de una campaña donde quien llama es DM, o el error para devolver. */
-async function dmAdventure(adventureId: string) {
-  const adv = await prisma.adventure.findUnique({
-    where:  { id: adventureId },
-    select: { id: true, campaignId: true, status: true, startBlockId: true, currentBlockId: true },
-  });
-  if (!adv) return { ok: false, error: "Aventura no encontrada" } as const;
-  const denied = await unauthorizedToResult(() => requireCampaignDmAction(adv.campaignId));
-  if (denied) return denied;
-  return adv;
-}
 
 /** Los avisos del editor (B1), calculados acá desde la base: publicar y activar los respetan. */
 async function warningsFor(adventureId: string, startBlockId: string | null): Promise<string[]> {
@@ -54,15 +26,6 @@ async function warningsFor(adventureId: string, startBlockId: string | null): Pr
     startBlockId,
     blocks.map((b) => ({ id: b.id, title: b.title, kind: b.kind, nextIds: b.nextLinks.map((l) => l.toId), enemyCount: b._count.enemies })),
   );
-}
-
-function revalidate(campaignId: string, adventureId: string) {
-  revalidatePath("/campaigns");
-  revalidatePath(`/campaigns/${campaignId}`);
-  revalidatePath(`/campaigns/${campaignId}/aventura`);
-  revalidatePath(`/campaigns/${campaignId}/aventuras`);
-  revalidatePath(`/campaigns/${campaignId}/aventuras/${adventureId}`);
-  revalidatePath(`/campaigns/${campaignId}/aventuras/${adventureId}/juego`);
 }
 
 // ─── Estados (DM) ────────────────────────────────────────────────────────────

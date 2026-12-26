@@ -1,6 +1,6 @@
 # Fase B — Aventuras: alcance y plan
 
-> **Estado: alcance, decisiones de §4 (todas según la recomendación) y tramos aprobados por Gonzalo el 2026-12-19. B1 en curso.**
+> **Estado: alcance, decisiones de §4 (todas según la recomendación) y tramos aprobados por Gonzalo el 2026-12-19. B1 publicado (PR #26, 2026-12-19), B2 (PR #27, 2026-12-20), B3 (PR #28, 2026-12-20). B4 en PR. Falta B5.**
 > Historias: H2 (parte B), H7–H13 y H15 de [`v2-historias.md`](./v2-historias.md) §4, con las decisiones D-13, D-14, D-18 y D-19 (§1) y el esquema previsto de §5.
 > Etiquetas: **[código]** leído en `main` @ `3dd6741` · **[regla]** · **[supuesto]** · **[decidir]**.
 
