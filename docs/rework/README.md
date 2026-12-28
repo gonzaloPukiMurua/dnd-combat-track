@@ -43,11 +43,11 @@ Tamaños (S/M/L) son estimaciones relativas **[supuesto]**, no horas.
 | Fase | Contenido | Estado al 2026-12-27 |
 |---|---|---|
 | **A — Personaje v2** | Ficha completa (clase, subclase, datos físicos, historia, armadura, plata, rasgos), tope de nivel 7, competencia desde el nivel, descansos con dados de golpe, paneles "Juego en / Dirijo", alta de personaje para miembros, catálogo de recursos de clase, Artífice como clase 13 | **Cerrada.** PR #9 (A1), #10 (A2), #11 (A3), #12 (Artífice), #13 (A5), #14 (pruebas y textos), #15 (A4), #16 (cierre). 26 migraciones en desarrollo y producción |
-| **B — Aventuras** | Bloques de desafío y combate en secuencia, ramas, aventura pendiente y activa | **En curso.** B1 (PR #26), B2 (#27), B3 (#28) y B4 (#29) publicados; B5 (bloque de combate) en PR. Plan en [`fase-b-plan.md`](./fase-b-plan.md) |
-| **C — Catálogos de hechizos, armas y armaduras** | Tablas globales + de campaña, asignación al personaje, acción de tipo hechizo | **Publicada** (C1–C5, PR #17–#24). Queda C6, opcional: espacios de conjuro desde la tabla, que la fase D necesita. Plan en [`fase-c-plan.md`](./fase-c-plan.md) |
-| **D — Progresión** | Subida de nivel con reparto de puntos e historial | Sin empezar. Necesita C6 y los espacios de conjuro de los niveles 1–5 y 7 verificados |
+| **B — Aventuras** | Bloques de desafío y combate en secuencia, ramas, aventura pendiente y activa | **Publicada** (B1–B5, PR #26–#30, 2026-12-27). Plan en [`fase-b-plan.md`](./fase-b-plan.md) |
+| **C — Catálogos de hechizos, armas y armaduras** | Tablas globales + de campaña, asignación al personaje, acción de tipo hechizo | **Publicada** (C1–C5, PR #17–#24). C6 (espacios de conjuro desde la tabla) en PR. Plan en [`fase-c-plan.md`](./fase-c-plan.md) |
+| **D — Progresión** | Subida de nivel con reparto de puntos e historial | Sin empezar, sin alcance escrito. Necesita C6 (en PR). La tabla de espacios de los niveles 1–7 quedó confirmada el 2026-12-27 |
 
-Pendientes que quedan de la fase A: verificar contra el libro las filas de hechizos marcadas "No", los espacios de conjuro de los niveles 1–5 y 7, y la migración de limpieza que borra las columnas sin uso `recharge` y `proficiencyBonus` (destructiva: con confirmación y backup).
+Pendientes que quedan de la fase A: verificar contra el libro las filas de hechizos marcadas "No" y la migración de limpieza que borra las columnas sin uso `recharge` y `proficiencyBonus` (destructiva: con confirmación y backup).
 
 P3, P4 y P5 quedan como referencia histórica: su contenido pasa a las fases B (aventuras), C (catálogos de hechizos, armas y armaduras) y D (progresión) de [`v2-historias.md`](./v2-historias.md), con una fase A previa (personaje v2). Orden acordado: A → B → C → D, cambiado a **A → C → B → D** el 2026-12-13 (`v2-historias.md` §8).
 

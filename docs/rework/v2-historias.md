@@ -188,7 +188,7 @@ El patrón que se espera encontrar (**[verificar]** contra el PHB 2024):
 
 Patrón: **un medio lanzador de nivel N tiene los espacios de un lanzador completo de nivel ⌈N/2⌉.** Si se confirma, alcanza con una tabla y una regla.
 
-**Fila de nivel 6 confirmada por Gonzalo (2026-11-24)**, el nivel actual de sus jugadores (✔ en la tabla): completo 4 · 3 · 3, medio 4 · 2, Brujo 2 espacios de nivel 3 que se recuperan con descanso corto. Coincide con el patrón. Las demás filas siguen **[verificar]**.
+**Fila de nivel 6 confirmada por Gonzalo (2026-11-24)**, el nivel actual de sus jugadores (✔ en la tabla): completo 4 · 3 · 3, medio 4 · 2, Brujo 2 espacios de nivel 3 que se recuperan con descanso corto. Coincide con el patrón. **Las demás filas (niveles 1–5 y 7, completo, medio, Brujo y tercio) las confirmó Gonzalo el 2026-12-27**; se cargaron en C6 (`domain/character/spellSlots.ts`).
 
 Datos de la misma lista que quedan anotados:
 - **Un tercio de lanzador** (Guerrero Caballero Arcano, Pícaro Embaucador Arcano): 3 espacios de nivel 1 a nivel 6. Coincide con el patrón "lanzador completo de nivel ⌈N/3⌉, desde nivel 3" (nivel 3 → 2; nivel 4–6 → 3; nivel 7 → 4 · 2) **[verificar]** los demás niveles. **Entran al alcance** (§8).
