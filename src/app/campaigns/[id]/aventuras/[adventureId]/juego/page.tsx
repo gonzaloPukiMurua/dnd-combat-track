@@ -5,14 +5,16 @@ import { getAdventureForPlay, getRollCandidates } from "@/lib/actions/queries/ad
 import { BLOCK_KIND_LABELS, parseClues, STATUS_LABELS } from "@/domain/adventure/structure";
 import { AutoRefresh } from "@/components/ui/AutoRefresh";
 import { rollSummary } from "@/domain/adventure/rolls";
-import { AdvanceControls, StatusControls } from "../../PlayControls";
+import { openCombatError } from "@/domain/adventure/flow";
+import { AdvanceControls, CreateCombatButton, StatusControls } from "../../PlayControls";
 import { CheckRollForm, ClueControls, DeductionForm, FatigueForm, type CheckOption } from "../../RollControls";
 
 // Fase B, tramo B2 (H11, H12 en parte) — la aventura en juego para el DM:
 // estado, presentes (se actualiza sola cada ~10 s) y el bloque actual completo.
 // B3: avanzar al siguiente e historial de bloques recorridos. B4: tiradas de
 // las pruebas, deducción, pistas y fatiga, con sus intentos en el historial.
-// B5 suma el combate.
+// B5: el bloque de combate crea su combate (D-18); mientras siga abierto no se
+// avanza ni se termina (§4.10).
 
 const ABILITY_LABELS: Record<string, string> = {
   str: "Fuerza", dex: "Destreza", con: "Constitución", int: "Inteligencia", wis: "Sabiduría", cha: "Carisma",
@@ -63,6 +65,8 @@ export default async function AdventurePlayPage({ params }: { params: Promise<{ 
   const block = adventure.status === "ACTIVE" ? adventure.currentBlock : null;
   const clues = block ? parseClues(block.clues) : [];
   const revealed = adventure.visits.at(-1)?.revealedClues ?? 0;
+  const blockCombat = adventure.status === "ACTIVE" ? adventure.visits.at(-1)?.combat ?? null : null;
+  const combatBlocked = openCombatError(blockCombat?.status);
   const presentList = [...presentIds];
   const candidates = adventure.status === "ACTIVE" ? await getRollCandidates(campaignId) : [];
   const checkOptions: CheckOption[] = (block?.checks ?? []).map((c) => ({ id: c.id, label: checkLabel(c), dc: c.dc, kind: c.kind, skill: c.skill, ability: c.ability }));
@@ -172,12 +176,41 @@ export default async function AdventurePlayPage({ params }: { params: Promise<{ 
             </div>
           )}
 
+          {block.kind === "COMBAT" && (
+            <div className="flex flex-col gap-2 rounded-gothic-sm bg-gothic-surface p-3 ring-1 ring-gothic-outline-variant">
+              <span className={heading}>Combate del bloque</span>
+              {!blockCombat ? (
+                <>
+                  <p className="text-sm text-gothic-on-surface-variant">Este bloque todavía no tiene combate.</p>
+                  <CreateCombatButton adventureId={adventure.id} />
+                </>
+              ) : blockCombat.status === "FINISHED" ? (
+                <p className="text-sm text-gothic-on-surface">Combate terminado. Ya pueden seguir.</p>
+              ) : (
+                <>
+                  <p className="text-sm text-gothic-on-surface">
+                    {blockCombat.status === "SETUP"
+                      ? "Combate en preparación con los enemigos no opcionales. Sumá a los personajes y las iniciativas."
+                      : "Combate en curso."}
+                    {" "}Los opcionales aparecen como sugerencia al agregar participantes.
+                  </p>
+                  <Link
+                    href={blockCombat.status === "SETUP" ? `/combat/${blockCombat.id}/setup` : `/combat/${blockCombat.id}`}
+                    className="self-start rounded-gothic-sm bg-gothic-primary px-4 py-2 text-sm font-semibold text-gothic-on-primary transition-colors hover:bg-gothic-brass-bright"
+                  >
+                    {blockCombat.status === "SETUP" ? "Preparar el combate →" : "Ir al combate →"}
+                  </Link>
+                </>
+              )}
+            </div>
+          )}
+
           <TextBlock label="Consecuencias" text={block.consequences} />
           <TextBlock label="Recompensas" text={block.rewards} />
 
           <div className="flex flex-col gap-2 border-t border-gothic-outline-variant/40 pt-3">
             <span className={heading}>Siguiente</span>
-            <AdvanceControls adventureId={adventure.id} nextBlocks={block.nextLinks.map((l) => l.to)} />
+            <AdvanceControls adventureId={adventure.id} nextBlocks={block.nextLinks.map((l) => l.to)} blockedReason={combatBlocked} />
           </div>
         </section>
       )}

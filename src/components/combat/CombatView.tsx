@@ -11,14 +11,17 @@ import { AddParticipantMidCombat } from "./AddParticipantMidCombat";
 import { reorderParticipants } from "@/lib/actions/participant";
 import { makeFormData } from "@/lib/utils/formData";
 import { TemplateSummary, MonsterSummary } from "@/domain/templates/types";
+import type { SuggestedEnemy } from "@/lib/actions/queries/adventures";
 type Props = {
   combatId:   string;
   isFinished: boolean;
   templates: TemplateSummary[];
   monsters:  MonsterSummary[];
+  /** Fase B5: opcionales del bloque de combate de una aventura. */
+  suggested?: SuggestedEnemy[];
 };
 
-export function CombatView({ combatId, isFinished, templates, monsters }: Props) {
+export function CombatView({ combatId, isFinished, templates, monsters, suggested = [] }: Props) {
   const participants     = useCombatStore((s) => s.participants);
   const logs             = useCombatStore((s) => s.logs);
   const round            = useCombatStore((s) => s.round);
@@ -128,6 +131,7 @@ export function CombatView({ combatId, isFinished, templates, monsters }: Props)
           combatId={combatId}
           templates={templates}
           monsters={monsters}
+          suggested={suggested}
           isActive={status === "ACTIVE"}
         />
       )}

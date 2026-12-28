@@ -1,12 +1,15 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireCampaignDmAction, UnauthorizedError } from "@/lib/auth/action-guards";
+import { createCombatRecord } from "@/lib/actions/internal/combat-records";
+import { addParticipant } from "@/lib/actions/combat";
 
 // T17 — funciones de servidor que NO son Server Actions (sin "use server"):
-// las comparten adventurePlay.ts (B2/B3) y adventureRolls.ts (B4). Nada de acá
+// las comparten adventurePlay.ts (B2/B3/B5) y adventureRolls.ts (B4). Nada de acá
 // se puede llamar desde el navegador.
 
-export type Result = { ok: true } | { ok: false; error: string };
+/** `warning`: salió bien, pero hay algo que el DM tiene que saber (B5: no se pudo crear el combate). */
+export type Result = { ok: true; warning?: string } | { ok: false; error: string };
 
 export const STALE: Result = { ok: false, error: "La aventura cambió mientras tanto: recargá la página" };
 
@@ -40,6 +43,66 @@ export async function currentVisit(adventureId: string) {
     orderBy: { order: "desc" },
     select:  { id: true, blockId: true, revealedClues: true },
   });
+}
+
+/** Estado del combate de la visita en curso, si el bloque actual tiene uno (§4.10). */
+export async function currentCombatStatus(adventureId: string) {
+  const visit = await prisma.adventureVisit.findFirst({
+    where:   { adventureId },
+    orderBy: { order: "desc" },
+    select:  { combat: { select: { status: true } } },
+  });
+  return visit?.combat?.status ?? null;
+}
+
+/**
+ * B5 (D-18) — crea el combate de un bloque de combate: en preparación, con el
+ * título del bloque y los enemigos no opcionales; queda enlazado a la visita.
+ * Quien llama ya verificó que es DM de la campaña (addParticipant lo vuelve a
+ * verificar). Si ya hay otro combate abierto en la campaña, no lo crea y lo
+ * dice: el DM lo crea después desde la pantalla de juego.
+ */
+export async function startBlockCombat(visitId: string): Promise<{ ok: true; combatId: string } | { ok: false; error: string }> {
+  const visit = await prisma.adventureVisit.findUnique({
+    where:  { id: visitId },
+    select: {
+      combatId:  true,
+      adventure: { select: { campaignId: true } },
+      block:     {
+        select: {
+          kind: true, title: true,
+          enemies: { where: { optional: false }, select: { monsterTemplateId: true, templateId: true, quantity: true } },
+        },
+      },
+    },
+  });
+  if (!visit || visit.block.kind !== "COMBAT") return { ok: false, error: "El bloque actual no es de combate" };
+  if (visit.combatId) return { ok: false, error: "Este bloque ya tiene su combate" };
+
+  const open = await prisma.combat.findFirst({
+    where:  { campaignId: visit.adventure.campaignId, status: { in: ["SETUP", "ACTIVE"] } },
+    select: { id: true },
+  });
+  if (open) return { ok: false, error: "Ya hay un combate abierto en la campaña: cerralo y después creá el de este bloque" };
+
+  const combat = await createCombatRecord(visit.adventure.campaignId, visit.block.title);
+  await prisma.adventureVisit.update({ where: { id: visitId }, data: { combatId: combat.id } });
+
+  try {
+    for (const e of visit.block.enemies) {
+      const fd = new FormData();
+      fd.set("combatId", combat.id);
+      if (e.monsterTemplateId) fd.set("monsterTemplateId", e.monsterTemplateId);
+      else if (e.templateId) fd.set("templateId", e.templateId);
+      else continue;
+      fd.set("quantity", String(e.quantity));
+      await addParticipant(fd);
+    }
+  } catch (err) {
+    console.error("[startBlockCombat]", err);
+    return { ok: false, error: "El combate se creó, pero no se pudieron agregar todos los enemigos: sumalos desde la preparación" };
+  }
+  return { ok: true, combatId: combat.id };
 }
 
 export function revalidateAdventure(campaignId: string, adventureId: string) {

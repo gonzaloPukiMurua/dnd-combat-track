@@ -34,6 +34,14 @@ test("advanceError: solo en juego, hacia un siguiente del bloque actual", () => 
   assert.match(f.advanceError({ ...base, toBlockId: "a" })!, /no sigue/);
 });
 
+test("openCombatError: frena con el combate en preparación o en curso", () => {
+  assert.match(f.openCombatError("SETUP")!, /combate abierto/);
+  assert.match(f.openCombatError("ACTIVE")!, /combate abierto/);
+  assert.equal(f.openCombatError("FINISHED"), null);
+  assert.equal(f.openCombatError(null), null);
+  assert.equal(f.openCombatError(undefined), null);
+});
+
 test("canMarkPresence: pendiente o en juego", () => {
   assert.equal(f.canMarkPresence("PENDING"), true);
   assert.equal(f.canMarkPresence("ACTIVE"), true);

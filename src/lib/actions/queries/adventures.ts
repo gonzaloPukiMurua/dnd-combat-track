@@ -76,6 +76,8 @@ export async function getAdventureForPlay(adventureId: string) {
         orderBy: { order: "asc" },
         select:  {
           id: true, order: true, enteredAt: true, revealedClues: true, block: { select: { title: true, kind: true } },
+          // B5: el combate que creó el bloque de combate, si lo tiene.
+          combat: { select: { id: true, status: true } },
           // B4: intentos de pruebas, deducciones y fatiga hechos en esa visita.
           attempts: {
             orderBy: { createdAt: "asc" },
@@ -194,5 +196,38 @@ export async function getRollCandidates(campaignId: string, templateIds?: string
       saves: Object.fromEntries(sheet.saves.map((x) => [x.key, x.bonus - penalty])),
       skills: Object.fromEntries(sheet.skills.map((x) => [x.name, x.bonus - penalty])),
     };
+  });
+}
+
+// ─── B5 — opcionales del bloque de combate ───────────────────────────────────
+
+/** Un enemigo opcional del bloque, listo para el selector de "agregar participante" ("t:<id>" o "m:<id>"). */
+export type SuggestedEnemy = { pick: string; label: string };
+
+/**
+ * Enemigos opcionales del bloque de combate que creó este combate (D-18). Vacío
+ * si el combate no salió de una aventura. Solo la usan pantallas del DM del combate.
+ */
+export async function getAdventureSuggestions(combatId: string): Promise<SuggestedEnemy[]> {
+  const visit = await prisma.adventureVisit.findFirst({
+    where:  { combatId },
+    select: {
+      block: {
+        select: {
+          enemies: {
+            where:  { optional: true },
+            select: {
+              quantity: true, monsterTemplateId: true, templateId: true,
+              monsterTemplate: { select: { name: true } }, template: { select: { name: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+  return (visit?.block.enemies ?? []).flatMap((e) => {
+    const name = e.monsterTemplate?.name ?? e.template?.name;
+    const pick = e.monsterTemplateId ? `m:${e.monsterTemplateId}` : e.templateId ? `t:${e.templateId}` : null;
+    return name && pick ? [{ pick, label: `${name} · sugerido ×${e.quantity}` }] : [];
   });
 }

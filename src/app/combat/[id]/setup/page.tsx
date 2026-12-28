@@ -11,6 +11,7 @@ import {
   addParticipantsFromGroup,
 } from "@/lib/actions/combat";
 import { getCombatSetupDetail, getMonsterTemplates } from "@/lib/actions/queries/combat";
+import { getAdventureSuggestions } from "@/lib/actions/queries/adventures";
 
 export default async function CombatSetupPage({
   params,
@@ -42,10 +43,13 @@ export default async function CombatSetupPage({
   // Templates/groups aren't portable between campaigns — only offer the
   // combat's own campaign as candidates for the participant-picker.
   // Monsters are the global roster — not campaign-scoped (etapa-3-monstruos.md §3).
-  const [templates, groups, monsters] = await Promise.all([
+  // Fase B5: si el combate salió de un bloque de combate, sus enemigos
+  // opcionales van primero en el selector, como sugerencia (D-18).
+  const [templates, groups, monsters, suggested] = await Promise.all([
     getTemplatesForCampaign(combat.campaignId),
     getGroupsForCampaign(combat.campaignId),
     getMonsterTemplates(),
+    getAdventureSuggestions(combat.id),
   ]);
 
   // Group the global roster by category for the picker's <optgroup>s.
@@ -124,6 +128,11 @@ export default async function CombatSetupPage({
           >
             <input type="hidden" name="combatId" value={combat.id} />
             <select name="pick" className={selectClass}>
+              {suggested.length > 0 && (
+                <optgroup label="Opcionales de la aventura">
+                  {suggested.map((s) => <option key={s.pick} value={s.pick}>{s.label}</option>)}
+                </optgroup>
+              )}
               {templates.length > 0 && (
                 <optgroup label="Templates de campaña">
                   {templates.map((t) => (

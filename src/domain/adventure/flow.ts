@@ -23,7 +23,7 @@ export function activateError(input: { status: AdventureStatus; startBlockId: st
   return null;
 }
 
-/** Activa → terminada. El bloqueo por combate abierto (§4.10) llega con el bloque de combate (B5). */
+/** Activa → terminada. Con un combate abierto, además, openCombatError (§4.10). */
 export function finishError(status: AdventureStatus): string | null {
   return status === "ACTIVE" ? null : "Solo se termina una aventura en juego";
 }
@@ -43,6 +43,17 @@ export function advanceError(input: {
   if (input.nextIds.length === 0) return "Este bloque es un final: terminá la aventura";
   if (!input.nextIds.includes(input.toBlockId)) return "Ese bloque no sigue al actual";
   return null;
+}
+
+/**
+ * B5 (§4.10, D-18) — mientras el combate del bloque actual siga en preparación
+ * o en curso no se avanza ni se termina la aventura: al cerrarlo, sus PV y
+ * condiciones quedan en las plantillas y recién ahí se sigue.
+ */
+export function openCombatError(combatStatus: "SETUP" | "ACTIVE" | "FINISHED" | null | undefined): string | null {
+  return combatStatus === "SETUP" || combatStatus === "ACTIVE"
+    ? "Hay un combate abierto en este bloque: cerralo antes de seguir"
+    : null;
 }
 
 /** "Estoy presente" vale mientras la aventura espera o está en juego (también para quien llega tarde). */

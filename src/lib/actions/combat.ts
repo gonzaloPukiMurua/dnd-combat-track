@@ -490,6 +490,15 @@ export async function endCombat(
   // campaign's hub, not the old global /combat list.
   revalidatePath(`/campaigns/${campaignId}`);
 
+  // Fase B5 (D-18): si el combate salió de un bloque de combate, el DM vuelve
+  // a la pantalla de juego de esa aventura, lista para avanzar.
+  const visit = await prisma.adventureVisit.findFirst({ where: { combatId }, select: { adventureId: true } });
+  if (visit) {
+    const playPath = `/campaigns/${campaignId}/aventuras/${visit.adventureId}/juego`;
+    revalidatePath(playPath);
+    redirect(playPath);
+  }
+
   redirect(`/campaigns/${campaignId}`);
 }
 

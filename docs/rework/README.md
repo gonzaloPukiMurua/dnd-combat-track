@@ -40,10 +40,10 @@ Tamaños (S/M/L) son estimaciones relativas **[supuesto]**, no horas.
 
 ### Fases de la versión 2
 
-| Fase | Contenido | Estado al 2026-12-25 |
+| Fase | Contenido | Estado al 2026-12-27 |
 |---|---|---|
 | **A — Personaje v2** | Ficha completa (clase, subclase, datos físicos, historia, armadura, plata, rasgos), tope de nivel 7, competencia desde el nivel, descansos con dados de golpe, paneles "Juego en / Dirijo", alta de personaje para miembros, catálogo de recursos de clase, Artífice como clase 13 | **Cerrada.** PR #9 (A1), #10 (A2), #11 (A3), #12 (Artífice), #13 (A5), #14 (pruebas y textos), #15 (A4), #16 (cierre). 26 migraciones en desarrollo y producción |
-| **B — Aventuras** | Bloques de desafío y combate en secuencia, ramas, aventura pendiente y activa | **En curso.** B1 (PR #26), B2 (#27) y B3 (#28) publicados; B4 en PR; falta B5 (bloque de combate). Plan en [`fase-b-plan.md`](./fase-b-plan.md) |
+| **B — Aventuras** | Bloques de desafío y combate en secuencia, ramas, aventura pendiente y activa | **En curso.** B1 (PR #26), B2 (#27), B3 (#28) y B4 (#29) publicados; B5 (bloque de combate) en PR. Plan en [`fase-b-plan.md`](./fase-b-plan.md) |
 | **C — Catálogos de hechizos, armas y armaduras** | Tablas globales + de campaña, asignación al personaje, acción de tipo hechizo | **Publicada** (C1–C5, PR #17–#24). Queda C6, opcional: espacios de conjuro desde la tabla, que la fase D necesita. Plan en [`fase-c-plan.md`](./fase-c-plan.md) |
 | **D — Progresión** | Subida de nivel con reparto de puntos e historial | Sin empezar. Necesita C6 y los espacios de conjuro de los niveles 1–5 y 7 verificados |
 

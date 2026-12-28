@@ -24,6 +24,7 @@ export function AddParticipantMidCombat({
   templates,
   monsters,
   isActive,
+  suggested = [],
 }: {
   combatId:  string;
   templates: Template[];
@@ -34,6 +35,8 @@ export function AddParticipantMidCombat({
   // initiative 0, so while ACTIVE the DM must also give them an initiative
   // here; startCombat handles the SETUP case on its own.
   isActive:  boolean;
+  // Fase B5 — opcionales del bloque de combate de una aventura ("t:<id>"/"m:<id>"), primeros en la lista.
+  suggested?: { pick: string; label: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -96,6 +99,11 @@ export function AddParticipantMidCombat({
           name="pick"
           className="flex-1 rounded-gothic-sm px-2 h-10 text-sm bg-gothic-surface-high text-gothic-on-surface ring-1 ring-gothic-outline-variant focus:outline-none focus:ring-gothic-primary"
         >
+          {suggested.length > 0 && (
+            <optgroup label="Opcionales de la aventura">
+              {suggested.map((s) => <option key={s.pick} value={s.pick}>{s.label}</option>)}
+            </optgroup>
+          )}
           {templates.length > 0 && (
             <optgroup label="Templates de campaña">
               {templates.map((t) => (
