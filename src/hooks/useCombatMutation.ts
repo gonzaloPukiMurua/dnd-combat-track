@@ -1,38 +1,42 @@
 "use client";
 
 import { useCombatStore } from "@/stores/combatStore";
+import { getCombatState } from "@/lib/actions/combat";
+import { createMutationQueue, type ActionOutcome } from "@/lib/utils/mutationQueue";
 
 /**
  * useCombatMutation
  *
- * Single hook used by every component that mutates combat state.
- *
- * Pattern:
- *   1. Apply the optimistic update immediately (the UI never waits or blocks)
- *   2. Queue the server call; calls run one at a time, in click order, so the
- *      server applies them in the same order the DM made them
- *   3. Success → clear error
- *   4. Failure → roll back to the last CONFIRMED state (this drops every
- *      optimistic change still pending), show the error, and skip the queued
- *      calls that were not sent yet
- *
- * The snapshot is taken when the queue is empty, so it always holds the last
- * confirmed server state. While a rollback is in flight, new calls are ignored
- * (they would otherwise apply on top of a state that is being discarded).
+ * Single hook used by every component that mutates combat state. The queue
+ * rules live in lib/utils/mutationQueue.ts (T15, with tests):
+ *   1. The optimistic update applies immediately (the UI never waits or blocks)
+ *   2. Server calls run one at a time, in click order
+ *   3. Failure → roll back, show the error (saying how many queued calls were
+ *      dropped) and skip the calls queued behind it; new clicks still go through
+ *   4. When the queue drains, the store is replaced with the server's state,
+ *      so the screen ends up equal to the database
  *
  * The queue lives at module level on purpose: the store is a single instance
  * shared by every component, so the queue has to be too.
  */
 
-let pending = 0;
-let failing = false;
-let queue: Promise<void> = Promise.resolve();
-
-function settle() {
-  pending -= 1;
-  if (pending === 0) failing = false;
-  useCombatStore.getState().setMutating(pending > 0);
-}
+const queue = createMutationQueue({
+  snapshot: () => useCombatStore.getState().takeSnapshot(),
+  rollback: () => useCombatStore.getState().rollback(),
+  setBusy: (busy) => useCombatStore.getState().setMutating(busy),
+  setError: (message) => useCombatStore.getState().setError(message),
+  fetchState: async () => {
+    const combatId = useCombatStore.getState().combatId;
+    if (!combatId) return null;
+    const result = await getCombatState(combatId);
+    return result.ok ? result.combat : null;
+  },
+  applyState: (combat) => {
+    // A different combat was loaded meanwhile: never overwrite it.
+    if (useCombatStore.getState().combatId !== combat.id) return;
+    useCombatStore.getState().hydrate(combat);
+  },
+});
 
 export function useCombatMutation() {
   const storeIsMutating = useCombatStore((s) => s.isMutating);
@@ -44,40 +48,9 @@ export function useCombatMutation() {
     // Runs immediately — pure store update, no async
     optimistic: () => void;
     // Async server call — must return { ok: true } or { ok: false; error: string }
-    action: () => Promise<{ ok: boolean; error?: string }>;
+    action: () => Promise<ActionOutcome>;
   }) {
-    if (failing) return;
-
-    const store = useCombatStore.getState();
-    if (pending === 0) store.takeSnapshot();
-
-    optimistic();
-    pending += 1;
-    store.setMutating(true);
-
-    queue = queue.then(async () => {
-      if (failing) {
-        settle();
-        return;
-      }
-
-      let error: string | null = null;
-      try {
-        const result = await action();
-        if (!result.ok) error = result.error ?? "Something went wrong. Try again.";
-      } catch (err) {
-        error = err instanceof Error ? err.message : "Network error. Check your connection.";
-      }
-
-      if (error) {
-        failing = true;
-        useCombatStore.getState().rollback();
-        useCombatStore.getState().setError(error);
-      } else {
-        useCombatStore.getState().clearError();
-      }
-      settle();
-    });
+    queue.mutate(optimistic, action);
   }
 
   return {
