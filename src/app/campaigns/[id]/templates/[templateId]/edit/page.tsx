@@ -328,6 +328,7 @@ export default async function EditTemplatePage({
         templateId={template.id}
         resources={resources}
         characterLevel={template.level}
+        characterClass={template.characterClass}
         className={template.characterClass ? CLASS_LABELS[template.characterClass] : null}
         catalog={catalog.map((c) => ({
           id:                      c.id,

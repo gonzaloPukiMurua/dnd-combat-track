@@ -20,7 +20,7 @@
 | U10 | Probar usabilidad e intuitividad | QA | P1 y P2 | Sin registro escrito de los playtests 1 y 2 |
 | U11 | Persistencia entre combates de condiciones, fatiga, ranuras y recursos | feature | P2 | **Hecho en P2** para HP, condiciones y agotamiento: se escriben en la plantilla en la misma transacción que `endCombat` **[código]**. Ranuras y recursos viven en la plantilla y no se tocan durante el combate |
 | U12 | Cadena de desafíos/combates para planificar la aventura | feature | P3 | Sin empezar |
-| U13 | Catálogo de recursos de clase y tabla de espacios de conjuro | feature | ronda actual | **Hecho en A4** (PR #15): tabla global, 16 filas verificadas por Gonzalo (2026-12-02), selector "Elegir del catálogo". La tabla automática de espacios de conjuro sigue sin construir |
+| U13 | Catálogo de recursos de clase y tabla de espacios de conjuro | feature | ronda actual | **Hecho en A4** (PR #15): tabla global, 16 filas verificadas por Gonzalo (2026-12-02), selector "Elegir del catálogo". La tabla automática de espacios de conjuro se construyó en C6 (`domain/character/spellSlots.ts`, botón "Completar espacios") |
 | U14 | Historias de usuario de la versión 2 (ficha completa, aventuras, catálogos de hechizos y armas, progresión hasta nivel 7) | feature | fases A–D | **Escritas** en [`v2-historias.md`](./v2-historias.md) (2026-11-23). Absorbe U2, U3, U5, U6, U12 y U13. **Fase A cerrada** (2026-12-02, PR #9–#16); siguen B, C y D |
 
 ## B. Hallazgos técnicos

@@ -8,6 +8,7 @@ import {
   UnauthorizedError,
 } from "@/lib/auth/action-guards";
 import { setUsed, MAX_RESOURCE } from "@/domain/character/resources";
+import { casterOptions, planSlots, type CasterType } from "@/domain/character/spellSlots";
 
 // P2 — recursos consumibles del personaje (tabla CharacterResource).
 // Permisos: el DE USO (marcar gastados/recuperados) es del dueño del personaje;
@@ -110,6 +111,66 @@ export async function updateResourceMax(resourceId: string, max: number): Promis
 
   await prisma.characterResource.update({ where: { id: res.id }, data: { max } });
   revalidatePath(`/campaigns/${res.template.campaignId}/templates`);
+  return { ok: true };
+}
+
+/**
+ * C6 — completa los espacios de conjuro desde la tabla para el nivel actual del
+ * personaje. DM. El plan se recalcula acá con lo que hay en la base (no con lo
+ * que vio el navegador) y se aplica todo junto. Ver domain/character/spellSlots.ts.
+ */
+export async function fillSpellSlots(templateId: string, casterType: CasterType): Promise<ResourceResult> {
+  const template = await prisma.characterTemplate.findUnique({
+    where:  { id: templateId },
+    select: {
+      campaignId: true, level: true, characterClass: true,
+      resources: { select: { id: true, name: true, level: true, max: true, used: true, fullRecoveryOnShortRest: true } },
+    },
+  });
+  if (!template) return { ok: false, error: "No autorizado" };
+
+  const g = await guard(() => requireCampaignDmAction(template.campaignId));
+  if (!g.ok) return g;
+
+  if (!casterOptions(template.characterClass).includes(casterType)) {
+    return { ok: false, error: "Esa clase no tiene espacios de conjuro de ese tipo" };
+  }
+
+  let plan;
+  try {
+    plan = planSlots(casterType, template.level, template.resources);
+  } catch (err) {
+    return { ok: false, error: err instanceof RangeError ? err.message : "No se pudo calcular la tabla" };
+  }
+  if (plan.create.length === 0 && plan.update.length === 0) {
+    return { ok: false, error: "Los espacios ya están como dice la tabla" };
+  }
+
+  try {
+    await prisma.$transaction([
+      ...plan.create.map((r) =>
+        prisma.characterResource.create({
+          data: {
+            templateId, name: r.name, level: r.level, max: r.max, used: 0,
+            fullRecoveryOnShortRest: r.fullRecoveryOnShortRest, shortRestRecoveryAmount: 0,
+          },
+        })
+      ),
+      ...plan.update.map((u) =>
+        prisma.characterResource.update({
+          where: { id: u.id },
+          data:  { max: u.max, level: u.level, used: u.newUsed },
+        })
+      ),
+    ]);
+  } catch (err) {
+    if (typeof err === "object" && err && "code" in err && (err as { code: string }).code === "P2002") {
+      return { ok: false, error: "Ya existe un recurso con el nombre de uno de los espacios: renombralo o borralo" };
+    }
+    throw err;
+  }
+  revalidatePath(`/campaigns/${template.campaignId}/templates`);
+  revalidatePath(`/campaigns/${template.campaignId}/character`);
   return { ok: true };
 }
 

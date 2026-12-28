@@ -1,8 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { createResource, deleteResource, updateResourceMax } from "@/lib/actions/resources";
+import { createResource, deleteResource, fillSpellSlots, updateResourceMax } from "@/lib/actions/resources";
 import { MAX_RESOURCE, rechargeLabel, rechargeMode, suggestedMax, type CatalogEntry } from "@/domain/character/resources";
+import {
+  CASTER_LABELS, MAX_TABLE_LEVEL, casterOptions, planSlots, planSummary, type CasterType,
+} from "@/domain/character/spellSlots";
 
 // P2 — el DM crea, ajusta el máximo y borra los recursos consumibles del personaje.
 // El uso (gastar/recuperar) lo hace el dueño desde su ficha.
@@ -81,11 +84,93 @@ function ResourceRow({ row }: { row: Row }) {
   );
 }
 
+// C6 — completa los espacios de conjuro desde la tabla. Primero muestra qué va a
+// cambiar; el servidor vuelve a calcularlo al confirmar.
+function SpellSlotsFiller({
+  templateId, characterClass, characterLevel, resources,
+}: { templateId: string; characterClass: string | null; characterLevel: number; resources: Row[] }) {
+  const options = casterOptions(characterClass);
+  const [type, setType] = useState<CasterType | "">(options.length === 1 && options[0] !== "THIRD" ? options[0] : "");
+  const [preview, setPreview] = useState<string[] | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  if (options.length === 0) return null;
+
+  function showPreview() {
+    setMsg(null);
+    if (type === "") return;
+    try {
+      const lines = planSummary(planSlots(type, characterLevel, resources));
+      if (lines.length === 0 || lines.every((l) => l.includes("no está en la tabla"))) {
+        setPreview(null);
+        setMsg({ ok: true, text: type === "THIRD" && characterLevel < 3 ? "El tercio de lanzador tiene espacios desde nivel 3." : "Los espacios ya están como dice la tabla." });
+        return;
+      }
+      setPreview(lines);
+    } catch (err) {
+      setPreview(null);
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "No se pudo calcular la tabla" });
+    }
+  }
+
+  function confirm() {
+    if (type === "") return;
+    startTransition(async () => {
+      const r = await fillSpellSlots(templateId, type);
+      setPreview(null);
+      setMsg(r.ok ? { ok: true, text: "Espacios completados" } : { ok: false, text: r.error });
+    });
+  }
+
+  return (
+    <div className="space-y-2 border-t border-gothic-outline-variant pt-4">
+      <p className={labelClass}>Espacios de conjuro</p>
+      {characterLevel > MAX_TABLE_LEVEL ? (
+        <p className="text-xs text-gothic-on-surface-variant">La tabla llega hasta nivel {MAX_TABLE_LEVEL}: cargá los espacios a mano.</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            {options[0] === "THIRD" ? (
+              <label className="flex items-center gap-2 text-xs text-gothic-on-surface-variant">
+                <input type="checkbox" checked={type === "THIRD"} onChange={(e) => { setType(e.target.checked ? "THIRD" : ""); setPreview(null); setMsg(null); }} />
+                Tiene subclase lanzadora (Caballero Arcano o Embaucador Arcano)
+              </label>
+            ) : (
+              <span className="text-xs text-gothic-on-surface-variant">{CASTER_LABELS[options[0]]}</span>
+            )}
+            <button type="button" onClick={showPreview} disabled={isPending || type === ""} className="h-9 px-3 rounded-gothic-sm ring-1 ring-gothic-outline-variant text-xs text-gothic-on-surface-variant hover:bg-gothic-surface-high disabled:opacity-40">
+              Completar espacios para nivel {characterLevel}
+            </button>
+          </div>
+          {preview && (
+            <div className="space-y-2 rounded-gothic-sm bg-gothic-surface p-3 ring-1 ring-gothic-outline-variant">
+              <ul className="list-disc pl-5 text-xs text-gothic-on-surface">
+                {preview.map((l) => <li key={l}>{l}</li>)}
+              </ul>
+              <div className="flex gap-2">
+                <button type="button" onClick={confirm} disabled={isPending} className="h-9 px-3 rounded-gothic-sm bg-gothic-primary text-xs font-semibold text-gothic-on-primary hover:bg-gothic-brass-bright disabled:opacity-40">
+                  {isPending ? "Guardando…" : "Confirmar"}
+                </button>
+                <button type="button" onClick={() => setPreview(null)} disabled={isPending} className="h-9 px-3 rounded-gothic-sm ring-1 ring-gothic-outline-variant text-xs text-gothic-on-surface-variant disabled:opacity-40">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+      {msg && <p className={`text-xs ${msg.ok ? "text-gothic-success-text" : "text-gothic-danger-bright"}`}>{msg.text}</p>}
+    </div>
+  );
+}
+
 export function ResourcesManager({
   templateId,
   resources,
   catalog = [],
   className = null,
+  characterClass = null,
   characterLevel,
 }: {
   templateId: string;
@@ -93,6 +178,8 @@ export function ResourcesManager({
   /** A4: recursos del catálogo para la clase del personaje (vacío si no tiene clase). */
   catalog?: CatalogOption[];
   className?: string | null;
+  /** C6: clase del personaje (valor del enum), para el tipo de lanzador. */
+  characterClass?: string | null;
   /** Nivel del personaje: decide qué filas del catálogo están disponibles y el máximo sugerido. */
   characterLevel: number;
 }) {
@@ -151,9 +238,12 @@ export function ResourcesManager({
         <p className="text-sm text-gothic-on-surface-variant">Todavía no hay recursos cargados.</p>
       ) : (
         <div className="space-y-2">
-          {resources.map((r) => <ResourceRow key={r.id} row={r} />)}
+          {/* La clave incluye el máximo: si cambia desde afuera (C6), el campo se vuelve a armar con el valor nuevo. */}
+          {resources.map((r) => <ResourceRow key={`${r.id}-${r.max}`} row={r} />)}
         </div>
       )}
+
+      <SpellSlotsFiller templateId={templateId} characterClass={characterClass} characterLevel={characterLevel} resources={resources} />
 
       <div className="space-y-3 border-t border-gothic-outline-variant pt-4">
         <p className={labelClass}>Agregar recurso</p>
