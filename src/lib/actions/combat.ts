@@ -19,6 +19,26 @@ import {
   UnauthorizedError,
 } from "@/lib/auth/action-guards";
 import { createCombatRecord } from "@/lib/actions/internal/combat-records";
+import { getCombatDetail } from "@/lib/actions/queries/combat";
+import { mapCombatDetail, type MappedCombat } from "@/lib/actions/mappers/combat";
+
+// T15 — estado del combate tal como está en la base, para que la cola de cambios
+// de la pantalla del DM (useCombatMutation) la iguale al vaciarse. Solo el DM:
+// es el único que usa esa pantalla. Devuelve lo mismo que hidrata la página.
+export async function getCombatState(
+  combatId: string
+): Promise<{ ok: true; combat: MappedCombat } | { ok: false; error: string }> {
+  try {
+    await requireCombatDm(combatId);
+    const row = await getCombatDetail(combatId);
+    if (!row) return { ok: false, error: "El combate ya no existe." };
+    return { ok: true, combat: mapCombatDetail(row) };
+  } catch (err) {
+    if (err instanceof UnauthorizedError) return { ok: false, error: err.message };
+    console.error("[getCombatState]", err);
+    return { ok: false, error: "No se pudo leer el combate." };
+  }
+}
 
 // T17: createCombatRecord vive en lib/actions/internal/combat-records.ts. Exportada
 // desde este archivo "use server" era una Server Action sin guard (cualquiera podía
