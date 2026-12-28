@@ -2,12 +2,15 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireCampaignMembership, requireTemplateOwner } from "@/lib/auth/action-guards";
-import { dmAdventure, revalidateAdventure as revalidate, STALE, unauthorizedToResult, type Result } from "@/lib/actions/internal/adventurePlay";
+import {
+  currentCombatStatus, currentVisit, dmAdventure, revalidateAdventure as revalidate, STALE, startBlockCombat, unauthorizedToResult, type Result,
+} from "@/lib/actions/internal/adventurePlay";
 import { adventureWarnings } from "@/domain/adventure/structure";
-import { activateError, advanceError, canMarkPresence, finishError, publishError, unpublishError } from "@/domain/adventure/flow";
+import { activateError, advanceError, canMarkPresence, finishError, openCombatError, publishError, unpublishError } from "@/domain/adventure/flow";
 
-// Fase B, tramos B2 (H11, H2) y B3 (H12) — la aventura sale del borrador y se
-// juega: publicar, volver a borrador, activar, avanzar, terminar y "Estoy presente".
+// Fase B, tramos B2 (H11, H2), B3 (H12) y B5 (D-18) — la aventura sale del
+// borrador y se juega: publicar, volver a borrador, activar, avanzar, terminar,
+// "Estoy presente" y el combate de un bloque de combate.
 // Contrato { ok, error }, como adventures.ts. Los cambios de estado son
 // updateMany condicionados al estado de origen: si dos pestañas tocan a la vez,
 // la segunda no pisa a la primera.
@@ -74,18 +77,39 @@ export async function activateAdventure(adventureId: string): Promise<Result> {
   if (warnings.length > 0) return { ok: false, error: "Resolvé los avisos del recorrido antes de activarla" };
   const startBlockId = adv.startBlockId!;
 
-  const activated = await prisma.$transaction(async (tx) => {
+  const visitId = await prisma.$transaction(async (tx) => {
     const r = await tx.adventure.updateMany({
       where: { id: adventureId, status: "PENDING", startBlockId },
       data:  { status: "ACTIVE", currentBlockId: startBlockId, activatedAt: new Date() },
     });
-    if (r.count === 0) return false;
-    await tx.adventureVisit.create({ data: { adventureId, blockId: startBlockId, order: 1 } });
-    return true;
+    if (r.count === 0) return null;
+    const visit = await tx.adventureVisit.create({ data: { adventureId, blockId: startBlockId, order: 1 } });
+    return visit.id;
   });
-  if (!activated) return STALE;
+  if (!visitId) return STALE;
+  const warning = await combatOnEnter(visitId);
   revalidate(adv.campaignId, adventureId);
-  return { ok: true };
+  return { ok: true, warning };
+}
+
+/** B5 (D-18) — al entrar a un bloque de combate se crea su combate. Si no se puede, se avisa y se sigue. */
+async function combatOnEnter(visitId: string): Promise<string | undefined> {
+  const visit = await prisma.adventureVisit.findUnique({ where: { id: visitId }, select: { block: { select: { kind: true } } } });
+  if (visit?.block.kind !== "COMBAT") return undefined;
+  const r = await startBlockCombat(visitId);
+  return r.ok ? undefined : r.error;
+}
+
+/** B5 — crea el combate del bloque actual cuando no se pudo al entrar (había otro abierto). */
+export async function createBlockCombat(adventureId: string): Promise<Result> {
+  const adv = await dmAdventure(adventureId);
+  if ("ok" in adv) return adv;
+  if (adv.status !== "ACTIVE") return { ok: false, error: "La aventura no está en juego" };
+  const visit = await currentVisit(adventureId);
+  if (!visit) return { ok: false, error: "La aventura no tiene bloque actual" };
+  const r = await startBlockCombat(visit.id);
+  revalidate(adv.campaignId, adventureId);
+  return r.ok ? { ok: true } : r;
 }
 
 /**
@@ -100,22 +124,25 @@ export async function advanceAdventure(adventureId: string, toBlockId: string): 
   const links = fromBlockId
     ? await prisma.adventureBlockLink.findMany({ where: { fromId: fromBlockId }, select: { toId: true } })
     : [];
-  const error = advanceError({ status: adv.status, currentBlockId: fromBlockId, nextIds: links.map((l) => l.toId), toBlockId });
+  const error =
+    advanceError({ status: adv.status, currentBlockId: fromBlockId, nextIds: links.map((l) => l.toId), toBlockId }) ??
+    openCombatError(await currentCombatStatus(adventureId));
   if (error) return { ok: false, error };
 
-  const advanced = await prisma.$transaction(async (tx) => {
+  const visitId = await prisma.$transaction(async (tx) => {
     const r = await tx.adventure.updateMany({
       where: { id: adventureId, status: "ACTIVE", currentBlockId: fromBlockId },
       data:  { currentBlockId: toBlockId },
     });
-    if (r.count === 0) return false;
+    if (r.count === 0) return null;
     const last = await tx.adventureVisit.findFirst({ where: { adventureId }, orderBy: { order: "desc" }, select: { order: true } });
-    await tx.adventureVisit.create({ data: { adventureId, blockId: toBlockId, order: (last?.order ?? 0) + 1 } });
-    return true;
+    const visit = await tx.adventureVisit.create({ data: { adventureId, blockId: toBlockId, order: (last?.order ?? 0) + 1 } });
+    return visit.id;
   });
-  if (!advanced) return STALE;
+  if (!visitId) return STALE;
+  const warning = await combatOnEnter(visitId);
   revalidate(adv.campaignId, adventureId);
-  return { ok: true };
+  return { ok: true, warning };
 }
 
 /**
@@ -124,7 +151,7 @@ export async function advanceAdventure(adventureId: string, toBlockId: string): 
 export async function finishAdventure(adventureId: string): Promise<Result> {
   const adv = await dmAdventure(adventureId);
   if ("ok" in adv) return adv;
-  const error = finishError(adv.status);
+  const error = finishError(adv.status) ?? openCombatError(await currentCombatStatus(adventureId));
   if (error) return { ok: false, error };
   const r = await prisma.adventure.updateMany({
     where: { id: adventureId, status: "ACTIVE" },

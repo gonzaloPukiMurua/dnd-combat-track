@@ -6,6 +6,7 @@ import { endCombat } from "@/lib/actions/combat";
 import { getCombatDetail, getMonsterTemplates } from "@/lib/actions/queries/combat";
 import { mapCombatDetail } from "@/lib/actions/mappers/combat";
 import { getTemplatesForCampaign } from "@/lib/actions/queries/templates";
+import { getAdventureSuggestions } from "@/lib/actions/queries/adventures";
 import { CombatStoreInitializer } from "@/components/combat/CombatStoreInitializer";
 import { ErrorToast } from "@/components/ErrorToast";
 import { CombatView } from "@/components/combat/CombatView";
@@ -34,9 +35,10 @@ export default async function CombatPage({
   if (!membership) notFound();
   if (membership.role !== "DM") redirect(`/combat/${id}/spectate`);
 
-  const [templates, monsters] = await Promise.all([
+  const [templates, monsters, suggested] = await Promise.all([
     getTemplatesForCampaign(combatRow.campaignId),
     getMonsterTemplates(),
+    getAdventureSuggestions(id), // Fase B5: opcionales del bloque de combate
   ]);
 
   const combat = mapCombatDetail(combatRow);
@@ -78,6 +80,7 @@ export default async function CombatPage({
         isFinished={isFinished}
         templates={templates}
         monsters={monsters}
+        suggested={suggested}
       />
 
       {/* End combat buttons — positioned above the sticky panel */}
