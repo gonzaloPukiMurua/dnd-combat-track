@@ -35,12 +35,12 @@ export async function createGroup(
   const description = formData.get("description")?.toString().trim();
   const campaignId  = formData.get("campaignId")?.toString();
 
-  if (!campaignId) return { error: "Missing campaignId" };
+  if (!campaignId) return { error: "Falta la campaña" };
 
   const denied = await requireDm(campaignId);
   if (denied) return denied;
 
-  if (!name) return { error: "Name is required" };
+  if (!name) return { error: "El nombre es obligatorio" };
 
   await prisma.group.create({
     data: { name, description, campaignId },
@@ -57,22 +57,22 @@ export async function addGroupMember(formData: FormData): Promise<GroupFormState
   const templateId = formData.get("templateId")?.toString();
   const quantity   = Number(formData.get("quantity") ?? 1);
 
-  if (!groupId || !templateId) return { error: "Missing required fields" };
-  if (quantity < 1 || quantity > 20) return { error: "Quantity must be between 1 and 20" };
+  if (!groupId || !templateId) return { error: "Faltan datos obligatorios" };
+  if (quantity < 1 || quantity > 20) return { error: "La cantidad tiene que estar entre 1 y 20" };
 
   const [group, template] = await Promise.all([
     prisma.group.findUnique({ where: { id: groupId } }),
     prisma.characterTemplate.findUnique({ where: { id: templateId } }),
   ]);
-  if (!group) return { error: "Group not found" };
+  if (!group) return { error: "Grupo no encontrado" };
 
   const denied = await requireDm(group.campaignId);
   if (denied) return denied;
 
-  if (!template) return { error: "Template not found" };
+  if (!template) return { error: "Personaje no encontrado" };
   // Same cross-campaign check as addParticipant (lib/actions/combat.ts) —
   // templates aren't portable between campaigns.
-  if (template.campaignId !== group.campaignId) return { error: "Template belongs to a different campaign" };
+  if (template.campaignId !== group.campaignId) return { error: "El personaje es de otra campaña" };
 
   // Upsert — if member already exists, update quantity
   await prisma.groupMember.upsert({
@@ -92,7 +92,7 @@ export async function removeGroupMember(memberId: string, groupId: string): Prom
     where:  { id: groupId },
     select: { campaignId: true },
   });
-  if (!group) return { error: "Group not found" };
+  if (!group) return { error: "Grupo no encontrado" };
 
   const denied = await requireDm(group.campaignId);
   if (denied) return denied;
@@ -104,7 +104,7 @@ export async function removeGroupMember(memberId: string, groupId: string): Prom
     select: { groupId: true },
   });
   if (!member || member.groupId !== groupId) {
-    return { error: "Member not found in this group" };
+    return { error: "Ese integrante no está en el grupo" };
   }
 
   await prisma.groupMember.delete({ where: { id: memberId } });
@@ -119,7 +119,7 @@ export async function deleteGroup(id: string): Promise<GroupFormState> {
     where:  { id },
     select: { campaignId: true },
   });
-  if (!group) return { error: "Group not found" };
+  if (!group) return { error: "Grupo no encontrado" };
 
   const denied = await requireDm(group.campaignId);
   if (denied) return denied;

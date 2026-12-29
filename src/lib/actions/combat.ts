@@ -64,7 +64,7 @@ function derivedParticipantStats(t: { level: number; characterClass: Parameters<
 
 export async function startCombatFromGroup(groupId: string) {
   const group = await prisma.group.findUnique({ where: { id: groupId } });
-  if (!group) throw new Error("Group not found");
+  if (!group) throw new Error("Grupo no encontrado");
 
   await requireCampaignDmAction(group.campaignId);
 
@@ -94,18 +94,18 @@ export async function addParticipant(formData: FormData): Promise<string[]> {
   const monsterTemplateId = formData.get("monsterTemplateId")?.toString() || undefined;
   const quantity         = Number(formData.get("quantity") ?? 1);
 
-  if (!combatId) throw new Error("Missing combatId");
+  if (!combatId) throw new Error("Falta el combate");
   // Exactly one source — a campaign CharacterTemplate or a global monster.
   if (templateId && monsterTemplateId)
-    throw new Error("Provide either templateId or monsterTemplateId, not both");
+    throw new Error("Elegí un personaje o un monstruo, no los dos");
   if (!templateId && !monsterTemplateId)
-    throw new Error("Missing templateId or monsterTemplateId");
+    throw new Error("Falta elegir un personaje o un monstruo");
 
   await requireCombatDm(combatId);
 
   const combat = await prisma.combat.findUnique({ where: { id: combatId } });
-  if (!combat) throw new Error("Combat not found");
-  if (combat.status === "FINISHED") throw new Error("Cannot add participants after combat has started");
+  if (!combat) throw new Error("Combate no encontrado");
+  if (combat.status === "FINISHED") throw new Error("No se pueden agregar participantes a un combate terminado");
 
   // total count → a non-colliding turnOrder base (never 0, see the header note)
   const totalExisting = await prisma.combatParticipant.count({ where: { combatId } });
@@ -116,7 +116,7 @@ export async function addParticipant(formData: FormData): Promise<string[]> {
     // Global roster — no campaignId check, it has no campaign
     // (spec-tecnico-etapa-3-monstruos.md §2/§3).
     const monster = await prisma.monsterTemplate.findUnique({ where: { id: monsterTemplateId } });
-    if (!monster) throw new Error("Monster not found");
+    if (!monster) throw new Error("Monstruo no encontrado");
 
     const existing = await prisma.combatParticipant.count({ where: { combatId, monsterTemplateId } });
 
@@ -144,10 +144,10 @@ export async function addParticipant(formData: FormData): Promise<string[]> {
       };
     });
   } else {
-    if (!templateId) throw new Error("Missing templateId"); // unreachable — narrows the type
+    if (!templateId) throw new Error("Falta el personaje"); // unreachable — narrows the type
     const template = await prisma.characterTemplate.findUnique({ where: { id: templateId } });
-    if (!template) throw new Error("Template not found");
-    if (template.campaignId !== combat.campaignId) throw new Error("Template belongs to a different campaign");
+    if (!template) throw new Error("Personaje no encontrado");
+    if (template.campaignId !== combat.campaignId) throw new Error("El personaje es de otra campaña");
 
     const existing = await prisma.combatParticipant.count({ where: { combatId, templateId } });
 
@@ -197,7 +197,7 @@ export async function removeParticipant(participantId: string, combatId: string)
   await requireCombatDm(combatId);
 
   const combat = await prisma.combat.findUnique({ where: { id: combatId } });
-  if (combat?.status === "FINISHED") throw new Error("Cannot modify a finished combat");
+  if (combat?.status === "FINISHED") throw new Error("No se puede modificar un combate terminado");
 
   // The participant id comes from the client alongside combatId — make sure
   // it actually belongs to this (already authorized) combat before deleting.
@@ -206,7 +206,7 @@ export async function removeParticipant(participantId: string, combatId: string)
     select: { combatId: true },
   });
   if (!participant || participant.combatId !== combatId) {
-    throw new Error("Participant not found in this combat");
+    throw new Error("El participante no está en este combate");
   }
 
   await prisma.combatParticipant.delete({ where: { id: participantId } });
@@ -222,7 +222,7 @@ export async function removeParticipant(participantId: string, combatId: string)
 
 export async function startCombat(formData: FormData) {
   const combatId = formData.get("combatId")?.toString();
-  if (!combatId) throw new Error("Missing combatId");
+  if (!combatId) throw new Error("Falta el combate");
 
   await requireCombatDm(combatId);
 
@@ -233,9 +233,9 @@ export async function startCombat(formData: FormData) {
     },
   });
 
-  if (!combat)                    throw new Error("Combat not found");
-  if (combat.status !== "SETUP")  throw new Error("Combat has already started");
-  if (combat.participants.length === 0) throw new Error("Add at least one participant before starting");
+  if (!combat)                    throw new Error("Combate no encontrado");
+  if (combat.status !== "SETUP")  throw new Error("El combate ya empezó");
+  if (combat.participants.length === 0) throw new Error("Agregá al menos un participante antes de empezar");
 
   // Read each die roll from formData — field names are "roll_<participantId>".
   // The initiative bonus comes from whichever template backs the participant:
@@ -295,14 +295,14 @@ export async function setParticipantInitiative(
 ): Promise<{ ok: boolean; error?: string }> {
   try {
     if (!Number.isInteger(initiative)) {
-      return { ok: false, error: "Initiative must be a whole number" };
+      return { ok: false, error: "La iniciativa tiene que ser un número entero" };
     }
 
     const participant = await prisma.combatParticipant.findUnique({
       where:  { id: participantId },
       select: { combatId: true },
     });
-    if (!participant) return { ok: false, error: "Participant not found" };
+    if (!participant) return { ok: false, error: "Participante no encontrado" };
 
     await requireCombatDm(participant.combatId);
 
@@ -317,9 +317,9 @@ export async function setParticipantInitiative(
         },
       },
     });
-    if (!combat) return { ok: false, error: "Combat not found" };
+    if (!combat) return { ok: false, error: "Combate no encontrado" };
     if (combat.status !== "ACTIVE") {
-      return { ok: false, error: "Initiative can only be set while the combat is active" };
+      return { ok: false, error: "La iniciativa solo se cambia con el combate en curso" };
     }
 
     // Who is acting right now — resolved before the reshuffle so the turn
@@ -368,13 +368,13 @@ export async function setParticipantInitiative(
       }),
     ]);
 
-    revalidatePath(`/combat/${participant.combatId}`);
-    revalidatePath(`/combat/${participant.combatId}/spectate`);
+    // T14: sin revalidatePath. La pantalla del DM usa el store, que se resincroniza
+    // con getCombatState (T15); la del jugador se arma de nuevo al recargar.
     return { ok: true };
   } catch (err) {
     if (err instanceof UnauthorizedError) return { ok: false, error: err.message };
     console.error("[setParticipantInitiative]", err);
-    return { ok: false, error: "Failed to set initiative. Please try again." };
+    return { ok: false, error: "No se pudo cambiar la iniciativa. Probá de nuevo." };
   }
 }
 
@@ -404,21 +404,21 @@ export async function advanceTurn(combatId: string) {
     if (!combat) {
       return {
         ok: false,
-        error: "Combat not found",
+        error: "Combate no encontrado",
       };
     }
 
     if (combat.status !== "ACTIVE") {
       return {
         ok: false,
-        error: "Combat is not active",
+        error: "El combate no está en curso",
       };
     }
 
     const advance = computeAdvanceTurn(combat.participants, combat.currentTurnIndex, combat.round);
 
     if (!advance || !advance.nextActorId) {
-      return { ok: false, error: "No active participants remaining" };
+      return { ok: false, error: "No quedan participantes activos" };
     }
 
     const { nextIndex, nextRound, nextActorId } = advance;
@@ -460,7 +460,7 @@ export async function advanceTurn(combatId: string) {
 
     return {
       ok: false,
-      error: "Failed to advance turn",
+      error: "No se pudo pasar el turno. Probá de nuevo.",
     };
   }
 }
@@ -526,7 +526,7 @@ export async function addParticipantsFromGroup(formData: FormData) {
   const combatId = formData.get("combatId")?.toString();
   const groupId  = formData.get("groupId")?.toString();
 
-  if (!combatId || !groupId) throw new Error("Missing required fields");
+  if (!combatId || !groupId) throw new Error("Faltan datos obligatorios");
 
   await requireCombatDm(combatId);
 
@@ -538,10 +538,10 @@ export async function addParticipantsFromGroup(formData: FormData) {
     }),
   ]);
 
-  if (!combat) throw new Error("Combat not found");
-  if (!group)  throw new Error("Group not found");
-  if (group.campaignId !== combat.campaignId) throw new Error("Group belongs to a different campaign");
-  if (combat.status === "FINISHED") throw new Error("Combat has already started");
+  if (!combat) throw new Error("Combate no encontrado");
+  if (!group)  throw new Error("Grupo no encontrado");
+  if (group.campaignId !== combat.campaignId) throw new Error("El grupo es de otra campaña");
+  if (combat.status === "FINISHED") throw new Error("El combate ya empezó");
 
   // For each member, create quantity participants
   const data = group.members.flatMap((m) => {

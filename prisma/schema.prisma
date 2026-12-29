@@ -472,7 +472,7 @@ model Combat {
   status           CombatStatus @default(SETUP)
   round            Int          @default(0) // 0 = not started yet, 1 = first round
   currentTurnIndex Int          @default(0) // index into participants sorted by turnOrder
-  joinCode         String?      @unique // ← add this
+  joinCode         String?      @unique
   isPublic         Boolean      @default(false)
   createdAt        DateTime     @default(now())
 
