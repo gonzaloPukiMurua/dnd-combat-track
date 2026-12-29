@@ -13,7 +13,7 @@ export async function createCombatRecord(campaignId: string, name?: string) {
     where: { campaignId, status: { in: ["SETUP", "ACTIVE"] } },
   });
   if (existing) {
-    throw new Error("A combat is already in progress in this campaign. End it before starting a new one.");
+    throw new Error("Ya hay un combate en curso en esta campaña. Terminalo antes de empezar otro.");
   }
 
   return prisma.combat.create({

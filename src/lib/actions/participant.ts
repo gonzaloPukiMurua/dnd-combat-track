@@ -58,15 +58,15 @@ export async function dealDamage(formData: FormData): Promise<ActionResult> {
     // tiradas.md §4 punto 6) — enriches the log note, never required.
     const rollNote  = fd(formData, "rollNote").trim() || null;
 
-    if (!combatId || !targetId) return { ok: false, error: "Missing combatId or targetId" };
-    if (isNaN(rawAmount) || rawAmount < 1) return { ok: false, error: "Amount must be at least 1" };
+    if (!combatId || !targetId) return { ok: false, error: "Falta el combate o el objetivo" };
+    if (isNaN(rawAmount) || rawAmount < 1) return { ok: false, error: "La cantidad tiene que ser al menos 1" };
 
     const g = await guard(() => requireParticipantAccess(targetId));
     if (!g.ok) return g;
 
     const target = g.ctx.participant;
 
-    if (!target) return { ok: false, error: "Target not found" };
+    if (!target) return { ok: false, error: "Objetivo no encontrado" };
 
     const { currentHp: newHp, tempHp: newTempHp, isConscious } = applyDamage(target, rawAmount);
 
@@ -96,7 +96,7 @@ export async function dealDamage(formData: FormData): Promise<ActionResult> {
     return { ok: true };
   } catch (err) {
     console.error("[dealDamage]", err);
-    return { ok: false, error: "Failed to apply damage. Please try again." };
+    return { ok: false, error: "No se pudo aplicar el daño. Probá de nuevo." };
   }
 }
 
@@ -112,15 +112,15 @@ export async function healParticipant(formData: FormData): Promise<ActionResult>
     // tiradas.md §4 punto 6 / §5) — enriches the log note, never required.
     const rollNote  = fd(formData, "rollNote").trim() || null;
 
-    if (!combatId || !targetId) return { ok: false, error: "Missing combatId or targetId" };
-    if (isNaN(rawAmount) || rawAmount < 1) return { ok: false, error: "Amount must be at least 1" };
+    if (!combatId || !targetId) return { ok: false, error: "Falta el combate o el objetivo" };
+    if (isNaN(rawAmount) || rawAmount < 1) return { ok: false, error: "La cantidad tiene que ser al menos 1" };
 
     const g = await guard(() => requireParticipantAccess(targetId));
     if (!g.ok) return g;
 
     const target = g.ctx.participant;
 
-    if (!target) return { ok: false, error: "Target not found" };
+    if (!target) return { ok: false, error: "Objetivo no encontrado" };
 
     const healed = applyHeal(target, rawAmount);
 
@@ -158,7 +158,7 @@ export async function healParticipant(formData: FormData): Promise<ActionResult>
     return { ok: true };
   } catch (err) {
     console.error("[healParticipant]", err);
-    return { ok: false, error: "Failed to apply heal. Please try again." };
+    return { ok: false, error: "No se pudo aplicar la curación. Probá de nuevo." };
   }
 }
 
@@ -170,14 +170,14 @@ export async function setTempHp(formData: FormData): Promise<ActionResult> {
     const targetId  = fd(formData, "targetId");
     const rawAmount = Number(fd(formData, "amount"));
 
-    if (!combatId || !targetId) return { ok: false, error: "Missing required fields" };
-    if (isNaN(rawAmount) || rawAmount < 0) return { ok: false, error: "Temp HP must be 0 or greater" };
+    if (!combatId || !targetId) return { ok: false, error: "Faltan datos obligatorios" };
+    if (isNaN(rawAmount) || rawAmount < 0) return { ok: false, error: "Los PG temporales tienen que ser 0 o más" };
 
     const g = await guard(() => requireParticipantDmAccess(targetId));
     if (!g.ok) return g;
 
     const target = g.ctx.participant;
-    if (!target) return { ok: false, error: "Target not found" };
+    if (!target) return { ok: false, error: "Objetivo no encontrado" };
 
     await prisma.combatParticipant.update({
       where: { id: targetId },
@@ -187,7 +187,7 @@ export async function setTempHp(formData: FormData): Promise<ActionResult> {
     return { ok: true };
   } catch (err) {
     console.error("[setTempHp]", err);
-    return { ok: false, error: "Failed to set temp HP. Please try again." };
+    return { ok: false, error: "No se pudieron guardar los PG temporales. Probá de nuevo." };
   }
 }
 
@@ -203,9 +203,9 @@ export async function setExhaustion(formData: FormData): Promise<ActionResult> {
     const targetId  = fd(formData, "targetId");
     const rawLevel  = Number(fd(formData, "level"));
 
-    if (!combatId || !targetId) return { ok: false, error: "Missing required fields" };
+    if (!combatId || !targetId) return { ok: false, error: "Faltan datos obligatorios" };
     if (!Number.isInteger(rawLevel) || rawLevel < 0 || rawLevel > 6) {
-      return { ok: false, error: "Exhaustion level must be an integer between 0 and 6" };
+      return { ok: false, error: "El agotamiento tiene que ser un entero entre 0 y 6" };
     }
 
     const g = await guard(() => requireParticipantDmAccess(targetId));
@@ -219,7 +219,7 @@ export async function setExhaustion(formData: FormData): Promise<ActionResult> {
     return { ok: true };
   } catch (err) {
     console.error("[setExhaustion]", err);
-    return { ok: false, error: "Failed to set exhaustion. Please try again." };
+    return { ok: false, error: "No se pudo guardar el agotamiento. Probá de nuevo." };
   }
 }
 
@@ -232,7 +232,7 @@ export async function addCondition(formData: FormData): Promise<ActionResult> {
     const conditionName = fd(formData, "condition").trim();
 
     if (!combatId || !targetId || !conditionName) {
-      return { ok: false, error: "Missing required fields" };
+      return { ok: false, error: "Faltan datos obligatorios" };
     }
 
     const g = await guard(() => requireParticipantAccess(targetId));
@@ -240,7 +240,7 @@ export async function addCondition(formData: FormData): Promise<ActionResult> {
 
     const target = g.ctx.participant;
 
-    if (!target) return { ok: false, error: "Target not found" };
+    if (!target) return { ok: false, error: "Objetivo no encontrado" };
 
     const current = target.conditions as Condition[];
     const updated = addConditionRule(current, conditionName);
@@ -267,7 +267,7 @@ export async function addCondition(formData: FormData): Promise<ActionResult> {
     return { ok: true };
   } catch (err) {
     console.error("[addCondition]", err);
-    return { ok: false, error: "Failed to add condition. Please try again." };
+    return { ok: false, error: "No se pudo agregar la condición. Probá de nuevo." };
   }
 }
 
@@ -280,7 +280,7 @@ export async function removeCondition(formData: FormData): Promise<ActionResult>
     const conditionName = fd(formData, "condition");
 
     if (!combatId || !targetId || !conditionName) {
-      return { ok: false, error: "Missing required fields" };
+      return { ok: false, error: "Faltan datos obligatorios" };
     }
 
     const g = await guard(() => requireParticipantAccess(targetId));
@@ -288,7 +288,7 @@ export async function removeCondition(formData: FormData): Promise<ActionResult>
 
     const target = g.ctx.participant;
 
-    if (!target) return { ok: false, error: "Target not found" };
+    if (!target) return { ok: false, error: "Objetivo no encontrado" };
 
     const updated = removeConditionRule(target.conditions as Condition[], conditionName);
 
@@ -311,7 +311,7 @@ export async function removeCondition(formData: FormData): Promise<ActionResult>
     return { ok: true };
   } catch (err) {
     console.error("[removeCondition]", err);
-    return { ok: false, error: "Failed to remove condition. Please try again." };
+    return { ok: false, error: "No se pudo quitar la condición. Probá de nuevo." };
   }
 }
 
@@ -324,14 +324,14 @@ export async function addAcModifier(formData: FormData): Promise<ActionResult> {
     const source   = fd(formData, "source").trim();
     const value    = Number(fd(formData, "value"));
 
-    if (!combatId || !targetId || !source) return { ok: false, error: "Missing required fields" };
-    if (isNaN(value) || value === 0) return { ok: false, error: "AC modifier value must be non-zero" };
+    if (!combatId || !targetId || !source) return { ok: false, error: "Faltan datos obligatorios" };
+    if (isNaN(value) || value === 0) return { ok: false, error: "El modificador de CA no puede ser 0" };
 
     const g = await guard(() => requireParticipantDmAccess(targetId));
     if (!g.ok) return g;
 
     const target = g.ctx.participant;
-    if (!target) return { ok: false, error: "Target not found" };
+    if (!target) return { ok: false, error: "Objetivo no encontrado" };
 
     await prisma.combatParticipant.update({
       where: { id: targetId },
@@ -343,7 +343,7 @@ export async function addAcModifier(formData: FormData): Promise<ActionResult> {
     return { ok: true };
   } catch (err) {
     console.error("[addAcModifier]", err);
-    return { ok: false, error: "Failed to add AC modifier. Please try again." };
+    return { ok: false, error: "No se pudo agregar el modificador de CA. Probá de nuevo." };
   }
 }
 
@@ -355,13 +355,13 @@ export async function removeAcModifier(formData: FormData): Promise<ActionResult
     const targetId = fd(formData, "targetId");
     const source   = fd(formData, "source");
 
-    if (!combatId || !targetId || !source) return { ok: false, error: "Missing required fields" };
+    if (!combatId || !targetId || !source) return { ok: false, error: "Faltan datos obligatorios" };
 
     const g = await guard(() => requireParticipantDmAccess(targetId));
     if (!g.ok) return g;
 
     const target = await prisma.combatParticipant.findUnique({ where: { id: targetId } });
-    if (!target) return { ok: false, error: "Target not found" };
+    if (!target) return { ok: false, error: "Objetivo no encontrado" };
 
     const current = target.acModifiers as AcModifier[];
     const idx     = current.findIndex((m) => m.source === source);
@@ -377,7 +377,7 @@ export async function removeAcModifier(formData: FormData): Promise<ActionResult
     return { ok: true };
   } catch (err) {
     console.error("[removeAcModifier]", err);
-    return { ok: false, error: "Failed to remove AC modifier. Please try again." };
+    return { ok: false, error: "No se pudo quitar el modificador de CA. Probá de nuevo." };
   }
 }
 
@@ -389,16 +389,16 @@ export async function toggleActionState(formData: FormData): Promise<ActionResul
     const targetId = fd(formData, "targetId");
     const field    = fd(formData, "field");
 
-    if (!combatId || !targetId || !field) return { ok: false, error: "Missing required fields" };
+    if (!combatId || !targetId || !field) return { ok: false, error: "Faltan datos obligatorios" };
     if (!["actionUsed", "bonusUsed", "reactionUsed"].includes(field)) {
-      return { ok: false, error: "Invalid field" };
+      return { ok: false, error: "Campo inválido" };
     }
 
     const g = await guard(() => requireParticipantDmAccess(targetId));
     if (!g.ok) return g;
 
     const target = await prisma.combatParticipant.findUnique({ where: { id: targetId } });
-    if (!target) return { ok: false, error: "Target not found" };
+    if (!target) return { ok: false, error: "Objetivo no encontrado" };
 
     await prisma.combatParticipant.update({
       where: { id: targetId },
@@ -408,7 +408,7 @@ export async function toggleActionState(formData: FormData): Promise<ActionResul
     return { ok: true };
   } catch (err) {
     console.error("[toggleActionState]", err);
-    return { ok: false, error: "Failed to toggle action. Please try again." };
+    return { ok: false, error: "No se pudo marcar la acción. Probá de nuevo." };
   }
 }
 
@@ -420,15 +420,15 @@ export async function recordDeathSave(formData: FormData): Promise<ActionResult>
     const targetId = fd(formData, "targetId");
     const result   = fd(formData, "result");
 
-    if (!combatId || !targetId || !result) return { ok: false, error: "Missing required fields" };
-    if (result !== "success" && result !== "failure") return { ok: false, error: "Invalid result" };
+    if (!combatId || !targetId || !result) return { ok: false, error: "Faltan datos obligatorios" };
+    if (result !== "success" && result !== "failure") return { ok: false, error: "Resultado inválido" };
 
     const g = await guard(() => requireParticipantAccess(targetId));
     if (!g.ok) return g;
 
     const target = g.ctx.participant;
 
-    if (!target) return { ok: false, error: "Target not found" };
+    if (!target) return { ok: false, error: "Objetivo no encontrado" };
     if (target.isConscious || target.isStabilized) return { ok: true };
 
     const { deathSaveSuccesses, deathSaveFailures, isStabilized } = applyDeathSave(target, result);
@@ -454,7 +454,7 @@ export async function recordDeathSave(formData: FormData): Promise<ActionResult>
     return { ok: true };
   } catch (err) {
     console.error("[recordDeathSave]", err);
-    return { ok: false, error: "Failed to record death save. Please try again." };
+    return { ok: false, error: "No se pudo anotar la salvación de muerte. Probá de nuevo." };
   }
 }
 
@@ -463,7 +463,7 @@ export async function recordDeathSave(formData: FormData): Promise<ActionResult>
 export async function resetDeathSaves(formData: FormData): Promise<ActionResult> {
   try {
     const targetId = fd(formData, "targetId");
-    if (!targetId) return { ok: false, error: "Missing targetId" };
+    if (!targetId) return { ok: false, error: "Falta el objetivo" };
 
     const g = await guard(() => requireParticipantAccess(targetId));
     if (!g.ok) return g;
@@ -476,7 +476,7 @@ export async function resetDeathSaves(formData: FormData): Promise<ActionResult>
     return { ok: true };
   } catch (err) {
     console.error("[resetDeathSaves]", err);
-    return { ok: false, error: "Failed to reset death saves. Please try again." };
+    return { ok: false, error: "No se pudieron reiniciar las salvaciones de muerte. Probá de nuevo." };
   }
 }
 
@@ -488,7 +488,7 @@ export async function reorderParticipants(formData: FormData): Promise<ActionRes
     const orderedIdsRaw  = fd(formData, "orderedIds");
     const currentActorId = fd(formData, "currentActorId") || null;
 
-    if (!combatId || !orderedIdsRaw) return { ok: false, error: "Missing required fields" };
+    if (!combatId || !orderedIdsRaw) return { ok: false, error: "Faltan datos obligatorios" };
 
     const g = await guard(() => requireCombatDm(combatId));
     if (!g.ok) return g;
@@ -497,25 +497,25 @@ export async function reorderParticipants(formData: FormData): Promise<ActionRes
     try {
       orderedIds = JSON.parse(orderedIdsRaw);
     } catch {
-      return { ok: false, error: "Invalid order payload" };
+      return { ok: false, error: "Orden inválido" };
     }
     if (!Array.isArray(orderedIds) || orderedIds.some((id) => typeof id !== "string")) {
-      return { ok: false, error: "Invalid order payload" };
+      return { ok: false, error: "Orden inválido" };
     }
 
     const combat = await prisma.combat.findUnique({
       where: { id: combatId },
       include: { participants: { select: { id: true, deathSaveFailures: true } } },
     });
-    if (!combat) return { ok: false, error: "Combat not found" };
-    if (combat.status !== "ACTIVE") return { ok: false, error: "Combat is not active" };
+    if (!combat) return { ok: false, error: "Combate no encontrado" };
+    if (combat.status !== "ACTIVE") return { ok: false, error: "El combate no está en curso" };
 
     const byId = new Map(combat.participants.map((p) => [p.id, p]));
     if (
       orderedIds.length !== byId.size ||
       !(orderedIds as string[]).every((id) => byId.has(id))
     ) {
-      return { ok: false, error: "Order must include exactly the combat's current participants" };
+      return { ok: false, error: "El orden tiene que incluir exactamente a los participantes del combate" };
     }
 
     const reordered = (orderedIds as string[]).map((id, turnOrder) => ({
@@ -536,7 +536,7 @@ export async function reorderParticipants(formData: FormData): Promise<ActionRes
     return { ok: true };
   } catch (err) {
     console.error("[reorderParticipants]", err);
-    return { ok: false, error: "Failed to reorder participants. Please try again." };
+    return { ok: false, error: "No se pudo reordenar a los participantes. Probá de nuevo." };
   }
 }
 
