@@ -18,6 +18,8 @@ import { suggestedAc } from "@/domain/catalog/equipment";
 import { abilityModifier } from "@/domain/character/rules";
 import { SpellsManager } from "./SpellsManager";
 import { spellcastingOf } from "@/lib/actions/internal/spellActions";
+import { improvementSummary } from "@/domain/character/improvement";
+import { ResolveImprovementForm } from "./ResolveImprovementForm";
 
 const TYPE_LABELS: Record<string, string> = {
   PLAYER:  "Jugador",
@@ -73,7 +75,10 @@ export default async function EditTemplatePage({
     prisma.characterLevelUp.findMany({
       where:   { templateId: template.id },
       orderBy: { createdAt: "desc" },
-      select:  { id: true, fromLevel: true, toLevel: true, hpGained: true, improvement: true, createdAt: true },
+      select:  {
+        id: true, fromLevel: true, toLevel: true, hpGained: true, createdAt: true,
+        improvement: true, improvementChoice: true, improvementNote: true, // D2
+      },
     }),
   ]);
 
@@ -357,9 +362,14 @@ export default async function EditTemplatePage({
                     {u.createdAt.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}
                   </span>{" "}
                   Nivel {u.fromLevel} → {u.toLevel} · +{u.hpGained} PG
-                  {u.improvement === "PENDING" && " · mejora de característica pendiente (la reparte el jugador)"}
-                  {u.improvement === "APPLIED" && " · mejora aplicada"}
-                  {u.improvement === "RESOLVED_BY_DM" && " · mejora resuelta a mano"}
+                  {u.improvement === "PENDING" && (
+                    <>
+                      {" · mejora de característica pendiente (la reparte el jugador)"}
+                      <ResolveImprovementForm levelUpId={u.id} />
+                    </>
+                  )}
+                  {u.improvement === "APPLIED" && ` · mejora aplicada: ${improvementSummary(u.improvementChoice) ?? "sin detalle"}`}
+                  {u.improvement === "RESOLVED_BY_DM" && ` · mejora resuelta a mano: ${u.improvementNote ?? ""}`}
                 </li>
               ))}
             </ul>

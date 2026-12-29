@@ -1,6 +1,6 @@
 # Fase D — Progresión: alcance y plan
 
-> **Estado: alcance, decisiones de §4 (todas según la recomendación) y datos de §5 aprobados por Gonzalo el 2026-12-28. D1 en PR.**
+> **Estado: alcance, decisiones de §4 (todas según la recomendación) y datos de §5 aprobados por Gonzalo el 2026-12-28. D1 publicado el 2026-12-28 (PR #33, migración aplicada en producción). D2 en PR.**
 > Historias: H14 y H5 de [`v2-historias.md`](./v2-historias.md) (§4, fase D), decisiones D-12, D-14, D-15 y D-17, y §7.3 (dotes como texto libre: en esta fase la mejora es solo de características).
 > Depende de: fase A (clase y nivel modelados) y C6 (espacios desde la tabla), las dos publicadas.
 > Etiquetas: **[código]** leído en `main` @ `da5d903` · **[regla]** confirmado contra el libro · **[verificar]** falta confirmar contra el PHB 2024 · **[decidir]** decisión pendiente.
@@ -136,3 +136,17 @@ Cada tramo en su PR. La migración de D1 se aplica en desarrollo, se verifica, y
 | Acción | `levelUpCharacter` (guard de DM): rechaza si el nivel de la base no es el que mostraba el resumen; recalcula el resumen; guarda nivel, PG, historial y espacios en una transacción condicionada al nivel; después recalcula las acciones de armas y hechizos |
 | Pantallas | Enlace «Nv. N ↑» en la tarjeta de cada jugador por debajo de 7; página `subir-nivel` con el resumen y la casilla de tercio de lanzador; en la edición, el historial «Subidas de nivel» y el texto junto al campo «Nivel» (§4.6) |
 | Hallazgo en la prueba | Una pestaña con el resumen viejo subía un nivel más en vez de fallar: la acción recalculaba desde la base sin comparar. Ahora el formulario manda el nivel de origen y la acción lo compara |
+
+---
+
+## 9. Tramo D2: lo hecho
+
+Sin migración: usa las columnas de mejora que ya creó D1.
+
+| Parte | Qué quedó |
+|---|---|
+| Dominio | `domain/character/improvement.ts`: validación de +2 a una o +1 a dos con tope 20, aplicar la mejora, PG por CON (nivel actual × modificador ganado) y el texto del historial. 6 tests |
+| Acción del jugador | `applyAbilityImprovement` (guard de dueño, `requireTemplateOwner`): el DM de la campaña no la puede usar por el jugador. Marca la mejora como aplicada solo si sigue pendiente, y cambia las características condicionado al nivel y a los valores que se validaron: si el DM las cambió en el medio, falla con un aviso. Suma los PG por CON a los máximos y, si no está al máximo, a los actuales (igual que D1). Después recalcula las acciones de armas y hechizos |
+| Acción del DM | `resolveImprovementByDm` (guard de DM): marca la mejora pendiente como resuelta a mano, con una nota obligatoria de hasta 200 caracteres |
+| Pantallas | En la ficha del jugador, arriba, el aviso «Mejora de característica pendiente» con el formulario, la vista previa (puntuación, modificador y PG) y un segundo paso para confirmar. Si hay dos pendientes (Guerrero), se reparten de a una, de la más vieja a la más nueva. En la edición, el historial muestra la mejora aplicada («CON +2, +7 PV máx.») o la nota del DM, y «Resolver a mano» en las pendientes |
+| Formato guardado | `improvementChoice` guarda `{ "scores": { "con": 2 }, "maxHpChange": 7 }`, no solo las puntuaciones como decía el boceto de §3, para que el historial muestre los PG que sumó la CON (§4.4) |
