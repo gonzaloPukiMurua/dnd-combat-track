@@ -1,6 +1,6 @@
 # Fase C — Catálogos de hechizos, armas y armaduras: alcance y plan
 
-> **Estado: alcance, decisiones de §4 (todas según la recomendación) y tramos aprobados por Gonzalo el 2026-12-13. C1 publicado (PR #17, 2026-12-14). C2 publicado (PR #20, 2026-12-16). C3 publicado (PR #22, 2026-12-17). C4 publicado (PR #23, 2026-12-19). C5 publicado (PR #24, 2026-12-19). C6 aprobado el 2026-12-27, con la tabla de espacios confirmada, y en PR.**
+> **Estado: alcance, decisiones de §4 (todas según la recomendación) y tramos aprobados por Gonzalo el 2026-12-13. C1 publicado (PR #17, 2026-12-14). C2 publicado (PR #20, 2026-12-16). C3 publicado (PR #22, 2026-12-17). C4 publicado (PR #23, 2026-12-19). C5 publicado (PR #24, 2026-12-19). C6 publicado (PR #32, 2026-12-27). Fase completa.**
 > La fase C se adelanta a la B por decisión de Gonzalo (2026-12-13, `v2-historias.md` §8): los datos de la planilla ya existen y los jugadores (nivel 6) los usan en mesa.
 > Historia: H17 de [`v2-historias.md`](./v2-historias.md) (§4, fase C), decisiones D-12, D-14, D-16 y D-20, y §6–§7.5.
 > Etiquetas: **[código]** leído en `main` @ `f6f4727` · **[planilla]** `prisma/seed-data/catalogos.xlsx` al 2026-12-02 · **[regla]** · **[verificar]** · **[decidir]**.

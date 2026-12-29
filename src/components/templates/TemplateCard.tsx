@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteTemplate } from "@/lib/actions/templates";
 import { CharacterType } from "@prisma/client";
+import { LEVEL_UP_MAX } from "@/domain/character/levelUp";
 
 type Template = {
   id:              string;
@@ -12,6 +13,7 @@ type Template = {
   maxHp:           number;
   baseAc:          number;
   initiativeBonus: number;
+  level:           number;
 };
 
 const TYPE_LABELS: Record<CharacterType, string> = {
@@ -77,6 +79,21 @@ export function TemplateCard({ template: t, campaignId }: { template: Template; 
           <span>{t.baseAc}ca</span>
           <span>{bonus}</span>
         </div>
+
+        {/* Fase D, D1 (H14): subir de nivel, solo jugadores por debajo del tope */}
+        {t.type === "PLAYER" && (
+          t.level < LEVEL_UP_MAX ? (
+            <a
+              href={`/campaigns/${campaignId}/templates/${t.id}/subir-nivel`}
+              className="h-9 px-2 flex items-center rounded-gothic-sm text-xs text-gothic-on-surface-variant ring-1 ring-gothic-outline-variant hover:text-gothic-primary hover:bg-gothic-surface-high transition-colors flex-shrink-0"
+              aria-label={`Subir de nivel a ${t.name} (hoy nivel ${t.level})`}
+            >
+              Nv. {t.level} ↑
+            </a>
+          ) : (
+            <span className="text-xs font-mono text-gothic-on-surface-variant flex-shrink-0">Nv. {t.level}</span>
+          )
+        )}
 
         {/* Edit */}
         <a

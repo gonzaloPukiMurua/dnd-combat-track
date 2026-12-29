@@ -11,6 +11,7 @@ type Template = {
   maxHp:           number;
   baseAc:          number;
   initiativeBonus: number;
+  level:           number;
 };
 
 type TypeFilter = "ALL" | CharacterType;
