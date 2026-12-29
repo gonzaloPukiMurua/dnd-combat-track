@@ -56,6 +56,13 @@ enum RechargeType {
 
 // Fase A (catalogo-recursos-clase.md §3). Mismos valores que domain/character/progression.ts.
 // ARTIFICER sumado el 2026-11-24 (v2-historias.md §8).
+// Fase D (fase-d-plan.md §3): estado de la mejora de característica de una subida.
+enum ImprovementStatus {
+  PENDING
+  APPLIED
+  RESOLVED_BY_DM
+}
+
 enum CharacterClass {
   ARTIFICER
   BARBARIAN
@@ -318,6 +325,7 @@ model CharacterTemplate {
   blockEnemies AdventureBlockEnemy[] // fase B: enemigo en bloques de combate
   presences    AdventurePresence[] // fase B
   attempts     AdventureAttempt[] // fase B
+  levelUps     CharacterLevelUp[] // fase D, tramo D1
   armor        Armor?                @relation("TemplateArmor", fields: [armorId], references: [id], onDelete: SetNull)
   shield       Armor?                @relation("TemplateShield", fields: [shieldId], references: [id], onDelete: SetNull)
 
@@ -329,6 +337,26 @@ model CharacterTemplate {
 // clase (Furia, Segundo aire…, level null). Tabla genérica (P2, decisión del usuario).
 // `used` cambia en combate y fuera de él. El descanso largo repone todo; el corto
 // según shortRestRecoveryAmount / fullRecoveryOnShortRest (catalogo-recursos-clase.md §2.1).
+// Fase D, tramo D1 (H14): una fila por cada nivel subido con "Subir de nivel".
+// Los niveles cambiados a mano en el formulario no quedan acá (fase-d-plan.md §4.6).
+model CharacterLevelUp {
+  id                String             @id @default(uuid())
+  templateId        String
+  fromLevel         Int
+  toLevel           Int
+  hpGained          Int
+  // Mejora de característica que dio este nivel (null = el nivel no da mejora).
+  improvement       ImprovementStatus?
+  improvementChoice Json? // ej. {"str": 2} o {"dex": 1, "con": 1} (D2)
+  improvementNote   String? // nota del DM al resolverla a mano (D2)
+  improvementAt     DateTime?
+  createdAt         DateTime           @default(now())
+
+  template CharacterTemplate @relation(fields: [templateId], references: [id], onDelete: Cascade)
+
+  @@index([templateId])
+}
+
 model CharacterResource {
   id                      String        @id @default(uuid())
   templateId              String

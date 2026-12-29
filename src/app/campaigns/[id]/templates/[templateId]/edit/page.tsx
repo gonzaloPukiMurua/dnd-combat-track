@@ -51,7 +51,7 @@ export default async function EditTemplatePage({
   if (!template || template.campaignId !== campaignId) notFound();
 
   // P2 — recursos consumibles del personaje (tabla CharacterResource). A2 — rasgos.
-  const [resources, traits, catalog, assignedSpells, spellOptions, equipment, equipmentOptions] = await Promise.all([
+  const [resources, traits, catalog, assignedSpells, spellOptions, equipment, equipmentOptions, levelUps] = await Promise.all([
     prisma.characterResource.findMany({
       where:   { templateId: template.id },
       orderBy: [{ fullRecoveryOnShortRest: "desc" }, { shortRestRecoveryAmount: "desc" }, { name: "asc" }],
@@ -69,6 +69,12 @@ export default async function EditTemplatePage({
     // C3: armas asignadas, armadura y escudo, y lo que se puede elegir.
     getCharacterEquipment(template.id),
     getEquipmentOptions(campaignId),
+    // D1 (H14): historial de subidas hechas con «Subir de nivel».
+    prisma.characterLevelUp.findMany({
+      where:   { templateId: template.id },
+      orderBy: { createdAt: "desc" },
+      select:  { id: true, fromLevel: true, toLevel: true, hpGained: true, improvement: true, createdAt: true },
+    }),
   ]);
 
   // C3: CA sugerida y avisos de la armadura equipada.
@@ -220,6 +226,11 @@ export default async function EditTemplatePage({
               defaultValue={template.level}
               className={numberInputClass}
             />
+            {template.type === "PLAYER" && (
+              <p className="text-xs text-gothic-on-surface-variant">
+                Para subir de nivel usá «Subir de nivel» en la lista de personajes: guarda el historial y la mejora. Este campo es para corregir.
+              </p>
+            )}
           </div>
           <div className="space-y-1.5">
             <span className={labelClass}>Bono de competencia</span>
@@ -323,6 +334,38 @@ export default async function EditTemplatePage({
         options={spellOptions}
         caster={{ characterLevel: template.level, spellcasting: spellcastingOf(template) }}
       />
+      {template.type === "PLAYER" && (
+        <section className="rounded-gothic-md bg-gothic-surface-low ring-1 ring-gothic-outline-variant p-5 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="font-gothic-headline text-lg text-gothic-primary">Subidas de nivel</h2>
+            {template.level < MAX_PLAYER_LEVEL && (
+              <Link
+                href={`/campaigns/${campaignId}/templates/${template.id}/subir-nivel`}
+                className="h-9 px-3 flex items-center rounded-gothic-sm ring-1 ring-gothic-outline-variant text-xs text-gothic-on-surface-variant hover:text-gothic-primary hover:bg-gothic-surface-high"
+              >
+                Subir a nivel {template.level + 1}
+              </Link>
+            )}
+          </div>
+          {levelUps.length === 0 ? (
+            <p className="text-sm text-gothic-on-surface-variant">Todavía no hay subidas registradas. Las anteriores a la fase D no quedaron guardadas.</p>
+          ) : (
+            <ul className="space-y-1 text-sm text-gothic-on-surface">
+              {levelUps.map((u) => (
+                <li key={u.id}>
+                  <span className="font-mono text-xs text-gothic-on-surface-variant">
+                    {u.createdAt.toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" })}
+                  </span>{" "}
+                  Nivel {u.fromLevel} → {u.toLevel} · +{u.hpGained} PG
+                  {u.improvement === "PENDING" && " · mejora de característica pendiente (la reparte el jugador)"}
+                  {u.improvement === "APPLIED" && " · mejora aplicada"}
+                  {u.improvement === "RESOLVED_BY_DM" && " · mejora resuelta a mano"}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <TraitsManager templateId={template.id} traits={traits} />
       <ResourcesManager
         templateId={template.id}
