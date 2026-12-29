@@ -3,8 +3,8 @@ import { abilityModifier, spellAttackBonus, spellSaveDc, type Ability } from "@/
 import type { Spellcasting } from "@/domain/catalog/spellActions";
 
 // Fase C, tramo C4 (D-16) — helpers de las acciones creadas desde hechizos. Sin
-// "use server" (criterio de T16): solo las llaman acciones que ya verificaron que
-// quien las usa es DM de la campaña.
+// "use server" (criterio de T16): solo las llaman acciones que ya verificaron el
+// acceso (DM de la campaña o, en D2, el dueño del personaje).
 
 type CasterStats = { level: number; spellcastingAbility: string | null } & Record<Ability, number>;
 

@@ -5,7 +5,7 @@ import { weaponAttack } from "@/domain/catalog/equipment";
 // Fase C, tramo C3 — mantiene las acciones de ataque generadas por las armas del
 // catálogo al día con las características y el nivel del personaje. Sin "use
 // server" (criterio de T16): no es una Server Action, solo la llaman acciones que
-// ya verificaron que quien la usa es DM de la campaña.
+// ya verificaron el acceso (DM de la campaña o, en D2, el dueño del personaje).
 //
 // Para cada arma asignada: si ya tiene su acción, actualiza bono, fórmula y tipo
 // de daño; si no, la crea. Devuelve los avisos (ej. daño fijo que no se puede tirar).

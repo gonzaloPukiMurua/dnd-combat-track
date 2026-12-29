@@ -14,6 +14,7 @@ import { CLASS_LABELS, HIT_DIE } from "@/domain/character/progression";
 import { PHYSICAL_FIELDS } from "@/domain/character/details";
 import { CharacterDetailsForm } from "./CharacterDetailsForm";
 import { HitDiceForm } from "./HitDiceForm";
+import { ImprovementForm } from "./ImprovementForm";
 import { getCharacterSpells } from "@/lib/actions/queries/catalogs";
 import { groupSpellsByLevel } from "@/domain/catalog/spells";
 
@@ -73,6 +74,8 @@ export default async function CharacterSheetPage({
       // C3: armadura y escudo del catálogo, para mostrarlos bajo la CA.
       armor:     { select: { name: true, stealthDisadvantage: true } },
       shield:    { select: { name: true } },
+      // D2: mejoras de característica pendientes, de la más vieja a la más nueva.
+      levelUps:  { where: { improvement: "PENDING" }, orderBy: { createdAt: "asc" }, select: { id: true, toLevel: true } },
     },
   });
 
@@ -134,6 +137,23 @@ export default async function CharacterSheetPage({
           NV {character.level}
         </span>
       </div>
+
+      {character.levelUps.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-xs uppercase tracking-widest text-gothic-primary">Mejora de característica pendiente</h2>
+          <ImprovementForm
+            key={character.levelUps[0].id}
+            levelUpId={character.levelUps[0].id}
+            toLevel={character.levelUps[0].toLevel}
+            level={character.level}
+            scores={{
+              str: character.str, dex: character.dex, con: character.con,
+              int: character.int, wis: character.wis, cha: character.cha,
+            }}
+            pendingCount={character.levelUps.length}
+          />
+        </section>
+      )}
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatBox label="PV" value={hp} />
@@ -366,7 +386,7 @@ export default async function CharacterSheetPage({
       </section>
 
       <p className="text-xs text-gothic-on-surface-variant/80">
-        Clase, armadura, rasgos, stats y competencias los administra el DM. Tus datos, tu plata, tus notas y el uso de tus recursos son tuyos para editar.
+        Clase, armadura, rasgos, stats y competencias los administra el DM; la mejora de característica de una subida de nivel la repartís vos. Tus datos, tu plata, tus notas y el uso de tus recursos son tuyos para editar.
       </p>
     </div>
   );
